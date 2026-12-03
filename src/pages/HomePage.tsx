@@ -25,6 +25,8 @@ import {
   CheckCircle2,
   XCircle,
   Trash2,
+  Users,
+  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AffiliateButton } from '../components/AffiliateButton';
@@ -37,6 +39,7 @@ export const HomePage: React.FC = () => {
     works,
     topics,
     series,
+    usersList,
     settings,
     currentUser,
     isAuthenticated,
@@ -173,39 +176,121 @@ export const HomePage: React.FC = () => {
     [featuredWork]
   );
 
+  const editorialStats = useMemo(() => {
+    const approvedWorksAll = works.filter((w) => w.status === 'APPROVED');
+    const approvedTopicsAll = topics.filter((t) => t.status === 'APPROVED');
+    return {
+      totalWorks: approvedWorksAll.length,
+      bookReviews: approvedWorksAll.filter((w) => w.media_type === 'BOOK').length,
+      essays: approvedWorksAll.filter((w) => w.media_type === 'ESSAY').length,
+      totalTopics: approvedTopicsAll.length,
+      totalSeries: series.length,
+      totalMembers: usersList.filter((u) => !u.is_banned).length,
+    };
+  }, [works, topics, series, usersList]);
+
+  const hasActiveFilter =
+    selectedMediaFilter !== 'ALL' ||
+    selectedCategorySlug !== 'ALL' ||
+    searchQuery.trim().length > 0;
+
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-10 space-y-8 sm:space-y-12">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-8 sm:space-y-12">
       {/* 1. HERO EDITORIAL */}
-      <section className="relative rounded-2xl border border-parchment-deep dark:border-slateDark-border bg-gradient-to-br from-parchment-warm via-parchment to-parchment-deep/35 dark:from-slateDark-card dark:via-slateDark-bg dark:to-slateDark-elevated px-5 py-8 sm:px-10 sm:py-12 lg:px-14 lg:py-14 shadow-editorial overflow-hidden">
-        <div className="max-w-3xl space-y-4 sm:space-y-5">
-          <p className="text-[11px] sm:text-xs font-bold tracking-[0.22em] uppercase text-burgundy dark:text-gold">
-            VERITAS &amp; LITTERAE
-          </p>
+      <section className="relative rounded-2xl border border-parchment-deep dark:border-slateDark-border bg-gradient-to-br from-parchment-warm via-parchment to-parchment-deep/35 dark:from-slateDark-card dark:via-slateDark-bg dark:to-slateDark-elevated p-5 sm:p-8 lg:p-10 shadow-editorial overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-burgundy/10 dark:bg-gold/15 border border-burgundy/20 dark:border-gold/30 text-burgundy dark:text-gold text-[11px] font-bold tracking-[0.2em] uppercase">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>VERITAS &amp; LITTERAE</span>
+            </div>
 
-          <h1 className="font-serif text-2xl sm:text-4xl lg:text-[44px] font-bold text-ink dark:text-slateDark-text leading-[1.14] tracking-tight">
-            Conhecimento que se cultiva. Ideias que se compartilham.
-          </h1>
+            <h1 className="font-serif text-2xl sm:text-4xl lg:text-[42px] font-bold text-ink dark:text-slateDark-text leading-[1.15] tracking-tight">
+              Conhecimento que se cultiva. Ideias que se compartilham.
+            </h1>
 
-          <p className="font-literary text-base sm:text-xl text-ink-secondary dark:text-slateDark-muted leading-relaxed">
-            Publicações, estudos e discussões à luz da tradição reformada.
-          </p>
+            <p className="font-literary text-base sm:text-xl text-ink-secondary dark:text-slateDark-muted leading-relaxed">
+              Publicações, estudos e discussões à luz da tradição reformada — um
+              espaço editorial para leitura atenta, resenhas aprofundadas e diálogo
+              entre leitores.
+            </p>
 
-          <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <button
-              type="button"
-              onClick={() => scrollToSection('em-destaque')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light text-parchment dark:text-slateDark-bg text-sm font-semibold tracking-wide transition-colors shadow-sm"
-            >
-              <span>Conheça a publicação</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <Link
-              to="/escrever"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-elevated hover:border-burgundy dark:hover:border-gold text-ink dark:text-slateDark-text text-sm font-semibold transition-colors"
-            >
-              <Feather className="w-4 h-4 text-burgundy dark:text-gold" />
-              <span>Seja um colaborador</span>
-            </Link>
+            <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => scrollToSection('em-destaque')}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-3 rounded-md bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light text-parchment dark:text-slateDark-bg text-sm font-semibold tracking-wide transition-colors shadow-sm"
+              >
+                <span>Conheça a publicação</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <Link
+                to="/escrever"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-3 rounded-md border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-elevated hover:border-burgundy dark:hover:border-gold text-ink dark:text-slateDark-text text-sm font-semibold transition-colors"
+              >
+                <Feather className="w-4 h-4 text-burgundy dark:text-gold" />
+                <span>Seja um colaborador</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Panorama Editorial & Números da Comunidade */}
+          <div className="lg:col-span-5 rounded-xl border border-parchment-deep/90 dark:border-slateDark-border bg-parchment/85 dark:bg-slateDark-elevated/80 p-4 sm:p-5 space-y-4 shadow-sm">
+            <div className="flex items-center justify-between border-b border-parchment-deep/70 dark:border-slateDark-border pb-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-burgundy dark:text-gold">
+                Panorama da Casa
+              </span>
+              <span className="text-[11px] text-ink-muted dark:text-slateDark-muted font-medium">
+                Acervo &amp; Comunidade
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="p-3 rounded-lg bg-parchment-warm dark:bg-slateDark-card border border-parchment-deep/70 dark:border-slateDark-border">
+                <span className="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-slateDark-text block leading-none">
+                  {editorialStats.totalWorks}
+                </span>
+                <span className="text-[11px] text-ink-secondary dark:text-slateDark-muted mt-1 block">
+                  Publicações no acervo
+                </span>
+              </div>
+              <div className="p-3 rounded-lg bg-parchment-warm dark:bg-slateDark-card border border-parchment-deep/70 dark:border-slateDark-border">
+                <span className="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-slateDark-text block leading-none">
+                  {editorialStats.totalSeries}
+                </span>
+                <span className="text-[11px] text-ink-secondary dark:text-slateDark-muted mt-1 block">
+                  Séries de estudo
+                </span>
+              </div>
+              <div className="p-3 rounded-lg bg-parchment-warm dark:bg-slateDark-card border border-parchment-deep/70 dark:border-slateDark-border">
+                <span className="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-slateDark-text block leading-none">
+                  {editorialStats.totalTopics}
+                </span>
+                <span className="text-[11px] text-ink-secondary dark:text-slateDark-muted mt-1 block">
+                  Colóquios abertos
+                </span>
+              </div>
+              <div className="p-3 rounded-lg bg-parchment-warm dark:bg-slateDark-card border border-parchment-deep/70 dark:border-slateDark-border">
+                <span className="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-slateDark-text leading-none flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-burgundy dark:text-gold shrink-0" />
+                  <span>{editorialStats.totalMembers}</span>
+                </span>
+                <span className="text-[11px] text-ink-secondary dark:text-slateDark-muted mt-1 block">
+                  Leitores &amp; autores
+                </span>
+              </div>
+            </div>
+
+            <ul className="space-y-1.5 text-xs text-ink-secondary dark:text-slateDark-muted pt-1">
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-burgundy dark:text-gold shrink-0 mt-0.5" />
+                <span>Textos revisados e organizados por cátedras temáticas</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-burgundy dark:text-gold shrink-0 mt-0.5" />
+                <span>Leitura confortável com citações, notas e discussão</span>
+              </li>
+            </ul>
           </div>
         </div>
       </section>
@@ -237,17 +322,17 @@ export const HomePage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12">
               <Link
                 to={`/obras/${featuredWork.slug}`}
-                className="lg:col-span-5 relative block bg-parchment-deep/40 dark:bg-slateDark-elevated min-h-[220px] sm:min-h-[280px] overflow-hidden group"
+                className="lg:col-span-5 relative block bg-parchment-deep/40 dark:bg-slateDark-elevated aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[300px] overflow-hidden group"
               >
                 <img
                   src={featuredWork.cover_url}
                   alt={featuredWork.title}
-                  className="w-full h-full max-h-[360px] object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                 />
               </Link>
 
-              <div className="lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-between gap-5">
-                <div className="space-y-3">
+              <div className="lg:col-span-7 p-4 sm:p-8 lg:p-10 flex flex-col justify-between gap-4 sm:gap-5">
+                <div className="space-y-2.5 sm:space-y-3">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-burgundy dark:text-gold">
                     <span>{mediaLabelMap[featuredWork.media_type]}</span>
                     {featuredWork.category && (
@@ -264,23 +349,23 @@ export const HomePage: React.FC = () => {
                   </div>
 
                   <Link to={`/obras/${featuredWork.slug}`} className="block group">
-                    <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors leading-tight">
+                    <h3 className="font-serif text-xl sm:text-3xl font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors leading-tight">
                       {featuredWork.title}
                     </h3>
                   </Link>
 
                   {featuredWork.subtitle && (
-                    <p className="font-literary italic text-base sm:text-lg text-ink-secondary dark:text-slateDark-muted">
+                    <p className="font-literary italic text-sm sm:text-lg text-ink-secondary dark:text-slateDark-muted">
                       “{featuredWork.subtitle}”
                     </p>
                   )}
 
-                  <p className="text-sm sm:text-base text-ink-secondary dark:text-slateDark-muted leading-relaxed line-clamp-3">
+                  <p className="text-xs sm:text-base text-ink-secondary dark:text-slateDark-muted leading-relaxed line-clamp-3">
                     {toPlainExcerpt(featuredWork.synopsis, 280)}
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-parchment-deep/80 dark:border-slateDark-border flex flex-wrap items-center justify-between gap-3">
+                <div className="pt-3.5 border-t border-parchment-deep/80 dark:border-slateDark-border flex flex-wrap items-center justify-between gap-3">
                   <div className="text-xs sm:text-sm text-ink-secondary dark:text-slateDark-muted">
                     Por{' '}
                     <Link
@@ -293,7 +378,7 @@ export const HomePage: React.FC = () => {
 
                   <Link
                     to={`/obras/${featuredWork.slug}`}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light text-parchment dark:text-slateDark-bg text-xs sm:text-sm font-semibold transition-colors"
+                    className="inline-flex items-center gap-2 px-4 py-2 sm:py-2.5 rounded-md bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light text-parchment dark:text-slateDark-bg text-xs sm:text-sm font-semibold transition-colors"
                   >
                     <span>Ler texto completo</span>
                     <ArrowRight className="w-4 h-4" />
@@ -325,35 +410,51 @@ export const HomePage: React.FC = () => {
 
       {/* 3. EXPLORE NOSSAS PUBLICAÇÕES */}
       <section id="explorar" className="space-y-4">
-        <div>
-          <span className="text-[11px] uppercase tracking-[0.2em] font-bold text-burgundy dark:text-gold block">
-            Curadoria por Formato
-          </span>
-          <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-slateDark-text">
-            Explore nossas publicações
-          </h2>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <span className="text-[11px] uppercase tracking-[0.2em] font-bold text-burgundy dark:text-gold block">
+              Curadoria por Formato
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-slateDark-text">
+              Explore nossas publicações
+            </h2>
+          </div>
+          <p className="text-xs sm:text-sm text-ink-secondary dark:text-slateDark-muted">
+            Escolha um formato para filtrar o acervo ou navegar pelas séries.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <button
             type="button"
             onClick={() => {
               setSelectedMediaFilter('BOOK');
               scrollToSection('publicacoes');
             }}
-            className={`text-left p-5 rounded-xl border transition-all group ${
+            className={`text-left p-4 sm:p-5 rounded-xl border transition-all group flex flex-col justify-between gap-3 ${
               selectedMediaFilter === 'BOOK'
                 ? 'border-burgundy dark:border-gold bg-burgundy/10 dark:bg-gold/15 ring-1 ring-burgundy/30'
                 : 'border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card hover:border-burgundy/50 dark:hover:border-gold/50'
             }`}
           >
-            <BookOpen className="w-5 h-5 text-burgundy dark:text-gold mb-3" />
-            <h3 className="font-serif text-lg font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors">
-              Resenhas
-            </h3>
-            <p className="text-xs sm:text-sm text-ink-secondary dark:text-slateDark-muted mt-1">
-              Livros e autores
-            </p>
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <BookOpen className="w-5 h-5 text-burgundy dark:text-gold" />
+                <span className="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-parchment dark:bg-slateDark-elevated text-ink-secondary dark:text-slateDark-muted">
+                  {editorialStats.bookReviews} obras
+                </span>
+              </div>
+              <h3 className="font-serif text-base sm:text-lg font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors">
+                Resenhas
+              </h3>
+              <p className="text-xs text-ink-secondary dark:text-slateDark-muted mt-1 leading-relaxed">
+                Livros, clássicos e autores analisados com profundidade.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-burgundy dark:text-gold">
+              <span>Ver resenhas</span>
+              <ArrowRight className="w-3 h-3" />
+            </span>
           </button>
 
           <button
@@ -362,126 +463,153 @@ export const HomePage: React.FC = () => {
               setSelectedMediaFilter('ESSAY');
               scrollToSection('publicacoes');
             }}
-            className={`text-left p-5 rounded-xl border transition-all group ${
+            className={`text-left p-4 sm:p-5 rounded-xl border transition-all group flex flex-col justify-between gap-3 ${
               selectedMediaFilter === 'ESSAY'
                 ? 'border-burgundy dark:border-gold bg-burgundy/10 dark:bg-gold/15 ring-1 ring-burgundy/30'
                 : 'border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card hover:border-burgundy/50 dark:hover:border-gold/50'
             }`}
           >
-            <FileText className="w-5 h-5 text-burgundy dark:text-gold mb-3" />
-            <h3 className="font-serif text-lg font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors">
-              Artigos
-            </h3>
-            <p className="text-xs sm:text-sm text-ink-secondary dark:text-slateDark-muted mt-1">
-              Reflexões e pesquisas
-            </p>
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <FileText className="w-5 h-5 text-burgundy dark:text-gold" />
+                <span className="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-parchment dark:bg-slateDark-elevated text-ink-secondary dark:text-slateDark-muted">
+                  {editorialStats.essays} textos
+                </span>
+              </div>
+              <h3 className="font-serif text-base sm:text-lg font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors">
+                Artigos
+              </h3>
+              <p className="text-xs text-ink-secondary dark:text-slateDark-muted mt-1 leading-relaxed">
+                Reflexões, ensaios temáticos e pesquisas em teologia e cultura.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-burgundy dark:text-gold">
+              <span>Ver artigos</span>
+              <ArrowRight className="w-3 h-3" />
+            </span>
           </button>
 
           <Link
             to="/series"
-            className="text-left p-5 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card hover:border-burgundy/50 dark:hover:border-gold/50 transition-all group block"
+            className="text-left p-4 sm:p-5 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card hover:border-burgundy/50 dark:hover:border-gold/50 transition-all group flex flex-col justify-between gap-3"
           >
-            <Layers className="w-5 h-5 text-burgundy dark:text-gold mb-3" />
-            <h3 className="font-serif text-lg font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors">
-              Séries de estudos
-            </h3>
-            <p className="text-xs sm:text-sm text-ink-secondary dark:text-slateDark-muted mt-1">
-              Conteúdo sequencial
-            </p>
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <Layers className="w-5 h-5 text-burgundy dark:text-gold" />
+                <span className="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-parchment dark:bg-slateDark-elevated text-ink-secondary dark:text-slateDark-muted">
+                  {editorialStats.totalSeries} cadernos
+                </span>
+              </div>
+              <h3 className="font-serif text-base sm:text-lg font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors">
+                Séries de estudos
+              </h3>
+              <p className="text-xs text-ink-secondary dark:text-slateDark-muted mt-1 leading-relaxed">
+                Conteúdo sequencial e notas guiadas por capítulo.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-burgundy dark:text-gold">
+              <span>Abrir séries</span>
+              <ArrowRight className="w-3 h-3" />
+            </span>
           </Link>
 
           <button
             type="button"
             onClick={() => scrollToSection('discussoes')}
-            className="text-left p-5 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card hover:border-burgundy/50 dark:hover:border-gold/50 transition-all group"
+            className="text-left p-4 sm:p-5 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card hover:border-burgundy/50 dark:hover:border-gold/50 transition-all group flex flex-col justify-between gap-3"
           >
-            <MessageSquareQuote className="w-5 h-5 text-burgundy dark:text-gold mb-3" />
-            <h3 className="font-serif text-lg font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors">
-              Discussões
-            </h3>
-            <p className="text-xs sm:text-sm text-ink-secondary dark:text-slateDark-muted mt-1">
-              Diálogo e argumentação
-            </p>
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <MessageSquareQuote className="w-5 h-5 text-burgundy dark:text-gold" />
+                <span className="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-parchment dark:bg-slateDark-elevated text-ink-secondary dark:text-slateDark-muted">
+                  {editorialStats.totalTopics} tópicos
+                </span>
+              </div>
+              <h3 className="font-serif text-base sm:text-lg font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors">
+                Discussões
+              </h3>
+              <p className="text-xs text-ink-secondary dark:text-slateDark-muted mt-1 leading-relaxed">
+                Diálogo aberto, perguntas e argumentação comunitária.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-burgundy dark:text-gold">
+              <span>Ir aos debates</span>
+              <ArrowRight className="w-3 h-3" />
+            </span>
           </button>
         </div>
       </section>
 
-      {/* 4. FILTRO POR CÁTEDRA & BUSCA */}
-      <section className="rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment-warm/50 dark:bg-slateDark-card/60 p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 sm:flex-wrap no-scrollbar">
-            {mediaFilters.map((filter) => {
-              const Icon = filter.icon;
-              const active = selectedMediaFilter === filter.id;
+      {/* 4. CÁTEDRAS TEMÁTICAS */}
+      {categories.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <span className="text-[11px] uppercase tracking-[0.2em] font-bold text-burgundy dark:text-gold block">
+                Áreas de Conhecimento
+              </span>
+              <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-slateDark-text">
+                Cátedras Temáticas
+              </h2>
+            </div>
+            {selectedCategorySlug !== 'ALL' && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategorySlug('ALL')}
+                className="text-xs font-semibold text-burgundy dark:text-gold hover:underline"
+              >
+                Limpar cátedra
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {categories.map((cat) => {
+              const Icon = getCategoryIcon(cat.icon_name);
+              const isSelected = selectedCategorySlug === cat.slug;
+              const catCount = works.filter(
+                (w) => w.status === 'APPROVED' && w.category?.slug === cat.slug
+              ).length;
               return (
                 <button
-                  key={filter.id}
-                  onClick={() => setSelectedMediaFilter(filter.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all shrink-0 ${
-                    active
-                      ? 'bg-ink text-parchment dark:bg-gold dark:text-slateDark-bg shadow-sm'
-                      : 'bg-parchment dark:bg-slateDark-elevated text-ink-secondary dark:text-slateDark-muted border border-parchment-deep dark:border-slateDark-border hover:border-burgundy/40'
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategorySlug(isSelected ? 'ALL' : cat.slug);
+                    scrollToSection('publicacoes');
+                  }}
+                  className={`text-left p-3.5 sm:p-4 rounded-xl border transition-all ${
+                    isSelected
+                      ? 'border-burgundy dark:border-gold bg-burgundy/10 dark:bg-gold/15 ring-1 ring-burgundy/30'
+                      : 'border-parchment-deep dark:border-slateDark-border bg-parchment-warm/70 dark:bg-slateDark-card hover:border-burgundy/40 dark:hover:border-gold/40'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{filter.label}</span>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="flex items-center gap-2 font-serif font-bold text-sm sm:text-base text-ink dark:text-slateDark-text truncate">
+                      <Icon className="w-4 h-4 text-burgundy dark:text-gold shrink-0" />
+                      <span className="truncate">{cat.name}</span>
+                    </span>
+                    <span className="text-[11px] font-mono text-ink-muted shrink-0">
+                      {catCount}
+                    </span>
+                  </div>
+                  <p className="font-literary italic text-xs text-burgundy dark:text-gold-light truncate">
+                    {cat.latin_motto}
+                  </p>
+                  <p className="text-xs text-ink-secondary dark:text-slateDark-muted line-clamp-2 mt-1 leading-relaxed">
+                    {cat.description}
+                  </p>
                 </button>
               );
             })}
           </div>
-
-          <div className="relative w-full lg:w-80">
-            <Search className="w-4 h-4 text-ink-muted dark:text-slateDark-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar título, autor ou tema..."
-              className="w-full pl-9 pr-4 py-2 rounded-md text-xs sm:text-sm bg-parchment dark:bg-slateDark-elevated border border-parchment-deep dark:border-slateDark-border text-ink dark:text-slateDark-text placeholder:text-ink-muted/70 focus:outline-none focus:border-burgundy dark:focus:border-gold"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap no-scrollbar">
-          <button
-            type="button"
-            onClick={() => setSelectedCategorySlug('ALL')}
-            className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
-              selectedCategorySlug === 'ALL'
-                ? 'bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg'
-                : 'bg-parchment dark:bg-slateDark-elevated text-ink-secondary dark:text-slateDark-muted border border-parchment-deep dark:border-slateDark-border hover:border-burgundy/40'
-            }`}
-          >
-            Todas as Cátedras
-          </button>
-          {categories.map((cat) => {
-            const Icon = getCategoryIcon(cat.icon_name);
-            const isSelected = selectedCategorySlug === cat.slug;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() =>
-                  setSelectedCategorySlug(isSelected ? 'ALL' : cat.slug)
-                }
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
-                  isSelected
-                    ? 'bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg'
-                    : 'bg-parchment dark:bg-slateDark-elevated text-ink-secondary dark:text-slateDark-muted border border-parchment-deep dark:border-slateDark-border hover:border-burgundy/40'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{cat.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 5. ACERVO DE PUBLICAÇÕES & SIDEBAR */}
       <section id="publicacoes" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-parchment-deep dark:border-slateDark-border pb-4">
+        <div className="lg:col-span-8 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-parchment-deep dark:border-slateDark-border pb-4">
             <div>
               <span className="text-xs uppercase tracking-widest font-bold text-burgundy dark:text-gold block">
                 Acervo Editorial
@@ -497,6 +625,57 @@ export const HomePage: React.FC = () => {
               <Feather className="w-4 h-4" />
               <span>Escrever Novo Texto</span>
             </Link>
+          </div>
+
+          {/* Barra de Busca & Filtros Integrada ao Acervo */}
+          <div className="p-3.5 sm:p-4 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment-warm/50 dark:bg-slateDark-card/60 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-ink-muted dark:text-slateDark-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar por título, autor, livro ou tema..."
+                  className="w-full pl-9 pr-4 py-2 rounded-lg text-xs sm:text-sm bg-parchment dark:bg-slateDark-elevated border border-parchment-deep dark:border-slateDark-border text-ink dark:text-slateDark-text placeholder:text-ink-muted/70 focus:outline-none focus:border-burgundy dark:focus:border-gold"
+                />
+              </div>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedMediaFilter('ALL');
+                    setSelectedCategorySlug('ALL');
+                    setSearchQuery('');
+                  }}
+                  className="text-xs font-semibold text-burgundy dark:text-gold hover:underline shrink-0 text-left sm:text-right"
+                >
+                  Limpar filtros ({approvedWorks.length})
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar">
+              {mediaFilters.map((filter) => {
+                const Icon = filter.icon;
+                const active = selectedMediaFilter === filter.id;
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    onClick={() => setSelectedMediaFilter(filter.id)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all shrink-0 ${
+                      active
+                        ? 'bg-ink text-parchment dark:bg-gold dark:text-slateDark-bg shadow-sm'
+                        : 'bg-parchment dark:bg-slateDark-elevated text-ink-secondary dark:text-slateDark-muted border border-parchment-deep dark:border-slateDark-border hover:border-burgundy/40'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{filter.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Aviso de Textos Aguardando Revisão Obrigatória da Moderação */}
@@ -669,10 +848,10 @@ export const HomePage: React.FC = () => {
                 key={work.id}
                 className="rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card shadow-editorial overflow-hidden hover:border-burgundy/40 dark:hover:border-gold/40 transition-all"
               >
-                <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
+                <div className="p-3.5 sm:p-6 flex flex-row gap-3.5 sm:gap-6 items-start">
                   <Link
                     to={`/obras/${work.slug}`}
-                    className="shrink-0 w-full sm:w-32 md:w-36 h-44 sm:h-44 overflow-hidden rounded-lg border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-elevated"
+                    className="shrink-0 w-20 h-28 sm:w-32 md:w-36 sm:h-44 overflow-hidden rounded-lg border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-elevated"
                   >
                     <img
                       src={work.cover_url}
