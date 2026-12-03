@@ -82,6 +82,7 @@ export const ChatPage: React.FC = () => {
   >({});
   const [replyingTo, setReplyingTo] = useState<DirectMessage | null>(null);
   const [copiedMsgId, setCopiedMsgId] = useState<number | null>(null);
+  const [activeMobileMsgId, setActiveMobileMsgId] = useState<number | null>(null);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
   const streamRef = useRef<HTMLDivElement | null>(null);
@@ -402,6 +403,27 @@ export const ChatPage: React.FC = () => {
     setShowScrollToBottom(distanceFromBottom > 180);
   };
 
+  const extractReplyParts = (body: string) => {
+    const m = body.match(/^>\s+([^\n]+)\n\n([\s\S]*)$/);
+    if (!m) {
+      return { replyQuote: null, replyAuthor: null, cleanBody: body };
+    }
+    const rawQuote = m[1].trim();
+    const structured = rawQuote.match(/^\[([^\]]+)\]:\s*([\s\S]+)$/);
+    if (structured) {
+      return {
+        replyAuthor: structured[1].trim(),
+        replyQuote: structured[2].trim(),
+        cleanBody: m[2],
+      };
+    }
+    return {
+      replyAuthor: null,
+      replyQuote: rawQuote,
+      cleanBody: m[2],
+    };
+  };
+
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPartner) return;
@@ -410,10 +432,18 @@ export const ChatPage: React.FC = () => {
       (attachedItem ? `Compartilhou: ${attachedItem.title}` : '');
     if (!rawBody) return;
 
+    const replyTargetClean = replyingTo
+      ? extractReplyParts(replyingTo.body).cleanBody
+      : '';
+    const replyTargetAuthor = replyingTo
+      ? Number(replyingTo.sender_id) === Number(currentUser.id)
+        ? currentUser.name
+        : selectedPartner.name
+      : '';
     const replySnippet = replyingTo
-      ? `> ${replyingTo.body.split('\n')[0].slice(0, 120)}${
-          replyingTo.body.length > 120 ? '…' : ''
-        }\n\n`
+      ? `> [${replyTargetAuthor}]: ${replyTargetClean
+          .split('\n')[0]
+          .slice(0, 120)}${replyTargetClean.length > 120 ? '…' : ''}\n\n`
       : '';
     const text = `${replySnippet}${rawBody}`;
 
@@ -500,15 +530,19 @@ export const ChatPage: React.FC = () => {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-2.5 sm:py-4 space-y-2.5 sm:space-y-3">
-      {/* Compact Header Bar */}
-      <div className="flex items-center justify-between gap-2 px-1">
+    <div className="fixed inset-x-0 top-[53px] bottom-0 z-30 bg-parchment dark:bg-slateDark-bg flex flex-col lg:static lg:z-auto lg:bg-transparent lg:max-w-7xl lg:mx-auto lg:px-8 lg:py-4 lg:space-y-3">
+      {/* Compact Header Bar (hidden on mobile when a conversation is open) */}
+      <div
+        className={`${
+          selectedPartner ? 'hidden lg:flex' : 'flex'
+        } items-center justify-between gap-2 px-3 py-2 border-b border-parchment-deep/70 dark:border-slateDark-border lg:border-b-0 lg:px-1 lg:py-0 shrink-0`}
+      >
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-burgundy/10 dark:bg-gold/15 text-burgundy dark:text-gold flex items-center justify-center shrink-0">
             <MessageSquare className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h1 className="font-serif text-lg sm:text-2xl font-bold text-ink dark:text-slateDark-text truncate leading-tight">
+            <h1 className="font-serif text-base sm:text-xl lg:text-2xl font-bold text-ink dark:text-slateDark-text truncate leading-tight">
               Mensagens &amp; Comunidade
             </h1>
           </div>
@@ -521,7 +555,7 @@ export const ChatPage: React.FC = () => {
           type="button"
           onClick={handleManualRefresh}
           disabled={isRefreshing}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card text-xs font-semibold text-ink dark:text-slateDark-text hover:border-burgundy dark:hover:border-gold transition-colors shrink-0"
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card text-xs font-semibold text-ink dark:text-slateDark-text hover:border-burgundy dark:hover:border-gold transition-colors shrink-0"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${
@@ -533,7 +567,7 @@ export const ChatPage: React.FC = () => {
       </div>
 
       {/* Main 2-Column App-Like Chat Shell */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 h-[calc(100dvh-7.75rem)] min-h-[500px] max-h-[820px] rounded-2xl border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card shadow-editorial overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 lg:flex-none lg:h-[calc(100dvh-7.75rem)] lg:min-h-[500px] lg:max-h-[820px] lg:rounded-2xl lg:border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card lg:shadow-editorial overflow-hidden">
         {/* LEFT SIDEBAR: SEARCH + TABS */}
         <aside
           className={`${
@@ -1159,67 +1193,77 @@ export const ChatPage: React.FC = () => {
                           )}
 
                           <div
-                            className={`group flex items-end gap-1.5 ${
-                              isMine ? 'justify-end' : 'justify-start'
+                            className={`group flex flex-col ${
+                              isMine ? 'items-end' : 'items-start'
                             } ${isGroupedWithPrev ? 'mt-0.5' : 'mt-3'}`}
                           >
-                            {/* Subtle hover actions on left for outgoing messages */}
-                            {isMine && (
-                              <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 pb-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setReplyingTo(msg)}
-                                  className="p-1 rounded-md text-ink-muted hover:text-burgundy dark:hover:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
-                                  title="Responder"
-                                >
-                                  <CornerUpLeft className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleCopyMessage(msg)}
-                                  className="p-1 rounded-md text-ink-muted hover:text-burgundy dark:hover:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
-                                  title="Copiar texto"
-                                >
-                                  {copiedMsgId === msg.id ? (
-                                    <Check className="w-3.5 h-3.5 text-forest dark:text-emerald-400" />
-                                  ) : (
-                                    <Copy className="w-3.5 h-3.5" />
-                                  )}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    const ok = await requestConfirm({
-                                      title: 'Excluir Mensagem',
-                                      description:
-                                        'Deseja excluir esta mensagem da conversa?',
-                                      confirmLabel: 'Sim, Excluir',
-                                      cancelLabel: 'Cancelar',
-                                      variant: 'danger',
-                                    });
-                                    if (ok) {
-                                      deleteDirectMessage(msg.id);
-                                    }
-                                  }}
-                                  className="p-1 rounded-md text-ink-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
-                                  title="Excluir mensagem"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            )}
-
                             <div
-                              className={`max-w-[85%] sm:max-w-[72%] px-3.5 py-2 shadow-2xs space-y-1.5 ${
-                                isMine
-                                  ? `bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg rounded-2xl ${
-                                      isGroupedWithPrev ? 'rounded-tr-md' : 'rounded-br-sm'
-                                    }`
-                                  : `bg-parchment-warm dark:bg-slateDark-elevated text-ink dark:text-slateDark-text border border-parchment-deep/80 dark:border-slateDark-border rounded-2xl ${
-                                      isGroupedWithPrev ? 'rounded-tl-md' : 'rounded-bl-sm'
-                                    }`
+                              className={`flex items-end gap-1.5 w-full ${
+                                isMine ? 'justify-end' : 'justify-start'
                               }`}
                             >
+                              {/* Desktop hover actions on left for outgoing messages */}
+                              {isMine && (
+                                <div className="hidden sm:flex opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity items-center gap-0.5 pb-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setReplyingTo(msg)}
+                                    className="p-1 rounded-md text-ink-muted hover:text-burgundy dark:hover:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
+                                    title="Responder"
+                                  >
+                                    <CornerUpLeft className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyMessage(msg)}
+                                    className="p-1 rounded-md text-ink-muted hover:text-burgundy dark:hover:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
+                                    title="Copiar texto"
+                                  >
+                                    {copiedMsgId === msg.id ? (
+                                      <Check className="w-3.5 h-3.5 text-forest dark:text-emerald-400" />
+                                    ) : (
+                                      <Copy className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      const ok = await requestConfirm({
+                                        title: 'Excluir Mensagem',
+                                        description:
+                                          'Deseja excluir esta mensagem da conversa?',
+                                        confirmLabel: 'Sim, Excluir',
+                                        cancelLabel: 'Cancelar',
+                                        variant: 'danger',
+                                      });
+                                      if (ok) {
+                                        deleteDirectMessage(msg.id);
+                                      }
+                                    }}
+                                    className="p-1 rounded-md text-ink-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
+                                    title="Excluir mensagem"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              )}
+
+                              <div
+                                onClick={() =>
+                                  setActiveMobileMsgId((prev) =>
+                                    prev === msg.id ? null : msg.id
+                                  )
+                                }
+                                className={`max-w-[88%] sm:max-w-[72%] px-3.5 py-2 shadow-2xs space-y-1.5 cursor-pointer sm:cursor-default ${
+                                  isMine
+                                    ? `bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg rounded-2xl ${
+                                        isGroupedWithPrev ? 'rounded-tr-md' : 'rounded-br-sm'
+                                      }`
+                                    : `bg-parchment-warm dark:bg-slateDark-elevated text-ink dark:text-slateDark-text border border-parchment-deep/80 dark:border-slateDark-border rounded-2xl ${
+                                        isGroupedWithPrev ? 'rounded-tl-md' : 'rounded-bl-sm'
+                                      }`
+                                }`}
+                              >
                               {/* Shared Content Card inside Message */}
                               {msg.shared_title && msg.shared_slug && (
                                 <Link
@@ -1246,9 +1290,33 @@ export const ChatPage: React.FC = () => {
                                 </Link>
                               )}
 
-                              <p className="text-[13px] sm:text-sm whitespace-pre-line leading-relaxed break-words">
-                                {msg.body}
-                              </p>
+                              {(() => {
+                                const { replyQuote, replyAuthor, cleanBody } =
+                                  extractReplyParts(msg.body);
+                                return (
+                                  <>
+                                    {replyQuote && (
+                                      <div
+                                        className={`px-2.5 py-1.5 rounded-lg border-l-2 text-xs space-y-0.5 ${
+                                          isMine
+                                            ? 'bg-black/20 border-parchment/70 text-parchment/90 dark:bg-black/15 dark:border-slateDark-bg/60 dark:text-slateDark-bg/90'
+                                            : 'bg-parchment dark:bg-slateDark-card border-burgundy dark:border-gold text-ink-secondary dark:text-slateDark-muted'
+                                        }`}
+                                      >
+                                        <span className="block text-[10px] font-bold uppercase tracking-wider opacity-85">
+                                          {replyAuthor || 'Em resposta'}
+                                        </span>
+                                        <p className="line-clamp-2 opacity-90 leading-snug">
+                                          {replyQuote}
+                                        </p>
+                                      </div>
+                                    )}
+                                    <p className="text-[13px] sm:text-sm whitespace-pre-line leading-relaxed break-words">
+                                      {cleanBody}
+                                    </p>
+                                  </>
+                                );
+                              })()}
 
                               <div
                                 className={`flex items-center justify-end gap-1.5 text-[10px] leading-none ${
@@ -1280,9 +1348,9 @@ export const ChatPage: React.FC = () => {
                               </div>
                             </div>
 
-                            {/* Subtle hover actions on right for incoming messages */}
+                            {/* Desktop hover actions on right for incoming messages */}
                             {!isMine && (
-                              <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 pb-1">
+                              <div className="hidden sm:flex opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity items-center gap-0.5 pb-1">
                                 <button
                                   type="button"
                                   onClick={() => setReplyingTo(msg)}
@@ -1303,6 +1371,58 @@ export const ChatPage: React.FC = () => {
                                     <Copy className="w-3.5 h-3.5" />
                                   )}
                                 </button>
+                              </div>
+                            )}
+                            </div>
+
+                            {/* Mobile tap-to-open quick action bar */}
+                            {activeMobileMsgId === msg.id && (
+                              <div className="sm:hidden mt-1 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-parchment-warm dark:bg-slateDark-elevated border border-parchment-deep dark:border-slateDark-border shadow-xs text-[11px] font-semibold">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReplyingTo(msg);
+                                    setActiveMobileMsgId(null);
+                                  }}
+                                  className="inline-flex items-center gap-1 text-burgundy dark:text-gold"
+                                >
+                                  <CornerUpLeft className="w-3 h-3" />
+                                  <span>Responder</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleCopyMessage(msg);
+                                    setActiveMobileMsgId(null);
+                                  }}
+                                  className="inline-flex items-center gap-1 text-ink-secondary dark:text-slateDark-muted"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                  <span>Copiar</span>
+                                </button>
+                                {isMine && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      setActiveMobileMsgId(null);
+                                      const ok = await requestConfirm({
+                                        title: 'Excluir Mensagem',
+                                        description:
+                                          'Deseja excluir esta mensagem da conversa?',
+                                        confirmLabel: 'Sim, Excluir',
+                                        cancelLabel: 'Cancelar',
+                                        variant: 'danger',
+                                      });
+                                      if (ok) {
+                                        deleteDirectMessage(msg.id);
+                                      }
+                                    }}
+                                    className="inline-flex items-center gap-1 text-red-700 dark:text-red-400"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                    <span>Excluir</span>
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>
@@ -1482,7 +1602,7 @@ export const ChatPage: React.FC = () => {
                                 : selectedPartner.name}
                             </span>
                             <p className="text-xs text-ink-secondary dark:text-slateDark-muted truncate">
-                              {replyingTo.body}
+                              {extractReplyParts(replyingTo.body).cleanBody}
                             </p>
                           </div>
                         </div>
@@ -1533,7 +1653,7 @@ export const ChatPage: React.FC = () => {
                           }
                         }}
                         placeholder={`Mensagem para ${selectedPartner.name}...`}
-                        className="flex-1 px-4 py-2.5 rounded-2xl border border-parchment-deep dark:border-slateDark-border bg-white/95 dark:bg-slateDark-bg text-xs sm:text-sm text-ink dark:text-slateDark-text focus:outline-none focus:border-burgundy dark:focus:border-gold resize-none max-h-32 overflow-y-auto leading-snug"
+                        className="flex-1 min-w-0 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl border border-parchment-deep dark:border-slateDark-border bg-white/95 dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text focus:outline-none focus:border-burgundy dark:focus:border-gold resize-none max-h-32 overflow-y-auto leading-snug"
                       />
 
                       <button
@@ -1541,7 +1661,7 @@ export const ChatPage: React.FC = () => {
                         disabled={
                           isSending || (!messageInput.trim() && !attachedItem)
                         }
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light dark:text-slateDark-bg text-parchment text-xs sm:text-sm font-semibold shadow-sm transition-all disabled:opacity-40 shrink-0"
+                        className="inline-flex items-center justify-center gap-1.5 w-10 h-10 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 rounded-full bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light dark:text-slateDark-bg text-parchment text-xs sm:text-sm font-semibold shadow-sm transition-all disabled:opacity-40 shrink-0"
                         title="Enviar mensagem (Enter)"
                       >
                         <Send className="w-4 h-4" />

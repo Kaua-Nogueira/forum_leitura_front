@@ -520,6 +520,21 @@ export const apiService = {
     );
   },
 
+  async updateSeries(
+    seriesId: number,
+    payload: Partial<ReadingSeries>,
+    role: UserRole
+  ): Promise<{ series: ReadingSeries; log?: ModerationLog; message?: string }> {
+    return request<{ series: ReadingSeries; log?: ModerationLog; message?: string }>(
+      `/series/${seriesId}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      },
+      role
+    );
+  },
+
   async deleteSeries(
     seriesId: number,
     role: UserRole

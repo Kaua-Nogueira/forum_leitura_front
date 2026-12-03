@@ -16,6 +16,7 @@ import { SeriesDetailPage } from './pages/SeriesDetailPage';
 import { SystemLogsPage } from './pages/SystemLogsPage';
 import { ChatPage } from './pages/ChatPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { TermsPage } from './pages/TermsPage';
 
 const ToastBanner: React.FC = () => {
   const { toast } = useApp();
@@ -101,6 +102,14 @@ const Footer: React.FC = () => {
                 Painel de Moderação &amp; Gestão de Papéis
               </Link>
             </li>
+            <li>
+              <Link
+                to="/termos"
+                className="hover:text-burgundy dark:hover:text-gold font-semibold"
+              >
+                Termos, Definições &amp; Política de Moderação
+              </Link>
+            </li>
           </ul>
         </div>
 
@@ -142,6 +151,7 @@ export const App: React.FC = () => {
               <Route path="/topicos/:slug" element={<TopicDetailPage />} />
               <Route path="/moderacao" element={<ModerationPanel />} />
               <Route path="/logs" element={<SystemLogsPage />} />
+              <Route path="/termos" element={<TermsPage />} />
             </Routes>
           </div>
           <Footer />

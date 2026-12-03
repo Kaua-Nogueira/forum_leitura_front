@@ -319,21 +319,21 @@ export const HomePage: React.FC = () => {
 
         {featuredWork && featuredMetrics ? (
           <article className="rounded-2xl border border-parchment-deep dark:border-slateDark-border bg-parchment-warm/70 dark:bg-slateDark-card shadow-editorial overflow-hidden">
-            <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="flex flex-col sm:flex-row items-stretch">
               <Link
                 to={`/obras/${featuredWork.slug}`}
-                className="lg:col-span-5 relative block bg-parchment-deep/40 dark:bg-slateDark-elevated aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[300px] overflow-hidden group"
+                className="relative block bg-parchment-deep/40 dark:bg-slateDark-elevated h-32 sm:h-auto sm:w-40 md:w-48 shrink-0 overflow-hidden group"
               >
                 <img
                   src={featuredWork.cover_url}
                   alt={featuredWork.title}
-                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                 />
               </Link>
 
-              <div className="lg:col-span-7 p-4 sm:p-8 lg:p-10 flex flex-col justify-between gap-4 sm:gap-5">
-                <div className="space-y-2.5 sm:space-y-3">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-burgundy dark:text-gold">
+              <div className="flex-1 min-w-0 p-4 sm:p-6 flex flex-col justify-between gap-3">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-burgundy dark:text-gold">
                     <span>{mediaLabelMap[featuredWork.media_type]}</span>
                     {featuredWork.category && (
                       <>
@@ -343,30 +343,30 @@ export const HomePage: React.FC = () => {
                     )}
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1 text-ink-secondary dark:text-slateDark-muted">
-                      <Clock className="w-3.5 h-3.5" />
+                      <Clock className="w-3 h-3" />
                       {featuredMetrics.minutes} MIN DE LEITURA
                     </span>
                   </div>
 
                   <Link to={`/obras/${featuredWork.slug}`} className="block group">
-                    <h3 className="font-serif text-xl sm:text-3xl font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors leading-tight">
+                    <h3 className="font-serif text-lg sm:text-2xl font-bold text-ink dark:text-slateDark-text group-hover:text-burgundy dark:group-hover:text-gold transition-colors leading-snug">
                       {featuredWork.title}
                     </h3>
                   </Link>
 
                   {featuredWork.subtitle && (
-                    <p className="font-literary italic text-sm sm:text-lg text-ink-secondary dark:text-slateDark-muted">
+                    <p className="font-literary italic text-xs sm:text-base text-ink-secondary dark:text-slateDark-muted line-clamp-1">
                       “{featuredWork.subtitle}”
                     </p>
                   )}
 
-                  <p className="text-xs sm:text-base text-ink-secondary dark:text-slateDark-muted leading-relaxed line-clamp-3">
-                    {toPlainExcerpt(featuredWork.synopsis, 280)}
+                  <p className="text-xs sm:text-sm text-ink-secondary dark:text-slateDark-muted leading-relaxed line-clamp-2">
+                    {toPlainExcerpt(featuredWork.synopsis, 200)}
                   </p>
                 </div>
 
-                <div className="pt-3.5 border-t border-parchment-deep/80 dark:border-slateDark-border flex flex-wrap items-center justify-between gap-3">
-                  <div className="text-xs sm:text-sm text-ink-secondary dark:text-slateDark-muted">
+                <div className="pt-3 border-t border-parchment-deep/80 dark:border-slateDark-border flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="text-xs text-ink-secondary dark:text-slateDark-muted">
                     Por{' '}
                     <Link
                       to={`/perfil/${featuredWork.submitted_by?.id || featuredWork.submitted_by_id || 1}`}
@@ -378,10 +378,10 @@ export const HomePage: React.FC = () => {
 
                   <Link
                     to={`/obras/${featuredWork.slug}`}
-                    className="inline-flex items-center gap-2 px-4 py-2 sm:py-2.5 rounded-md bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light text-parchment dark:text-slateDark-bg text-xs sm:text-sm font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light text-parchment dark:text-slateDark-bg text-xs font-semibold transition-colors"
                   >
                     <span>Ler texto completo</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
@@ -1221,6 +1221,13 @@ export const HomePage: React.FC = () => {
               </em>{' '}
               —, cultivamos a leitura demorada e o debate intelectual caridoso.
             </p>
+            <Link
+              to="/termos"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-burgundy dark:text-gold hover:underline pt-1"
+            >
+              <span>Ver Termos, Definições &amp; Moderação</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
           {/* Transparência de Afiliados */}

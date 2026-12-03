@@ -34,6 +34,7 @@ export const SeriesDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const {
     series,
+    categories,
     works,
     currentUser,
     isAuthenticated,
@@ -44,6 +45,7 @@ export const SeriesDetailPage: React.FC = () => {
     setFontFamily,
     textAlign,
     setTextAlign,
+    updateSeries,
     createSeriesEntry,
     updateSeriesEntry,
     deleteSeriesEntry,
@@ -62,6 +64,19 @@ export const SeriesDetailPage: React.FC = () => {
   const [entryRefLabel, setEntryRefLabel] = useState('');
   const [entryTitle, setEntryTitle] = useState('');
   const [entryBody, setEntryBody] = useState('');
+
+  // Inline edit series state
+  const [isEditingSeries, setIsEditingSeries] = useState(false);
+  const [isSavingSeries, setIsSavingSeries] = useState(false);
+  const [seriesEditTitle, setSeriesEditTitle] = useState('');
+  const [seriesEditSubtitle, setSeriesEditSubtitle] = useState('');
+  const [seriesEditDescription, setSeriesEditDescription] = useState('');
+  const [seriesEditCadence, setSeriesEditCadence] = useState('');
+  const [seriesEditBookTitle, setSeriesEditBookTitle] = useState('');
+  const [seriesEditBookAuthor, setSeriesEditBookAuthor] = useState('');
+  const [seriesEditCoverUrl, setSeriesEditCoverUrl] = useState('');
+  const [seriesEditCategoryId, setSeriesEditCategoryId] = useState<number>(1);
+  const [seriesEditStatus, setSeriesEditStatus] = useState<string>('ACTIVE');
 
   // Inline edit entry state
   const [isEditingEntry, setIsEditingEntry] = useState(false);
@@ -109,10 +124,56 @@ export const SeriesDetailPage: React.FC = () => {
 
   const isSeriesOwner =
     isAuthenticated &&
-    currentUser.id === (currentSeries.author?.id || currentSeries.author_id);
+    Number(currentUser.id) ===
+      Number(currentSeries.author?.id || currentSeries.author_id);
   const canPublishInSeries =
     permissions.can_moderate_queue || (isSeriesOwner && permissions.can_manage_series);
+  const canEditSeries = permissions.can_moderate_queue || isSeriesOwner;
   const canDeleteSeries = permissions.can_moderate_queue || isSeriesOwner;
+
+  const startEditingSeries = () => {
+    setSeriesEditTitle(currentSeries.title);
+    setSeriesEditSubtitle(currentSeries.subtitle || '');
+    setSeriesEditDescription(currentSeries.description || '');
+    setSeriesEditCadence(currentSeries.cadence_label || 'Série Semanal');
+    setSeriesEditBookTitle(currentSeries.book_title || '');
+    setSeriesEditBookAuthor(currentSeries.book_author || '');
+    setSeriesEditCoverUrl(currentSeries.cover_url || '');
+    setSeriesEditCategoryId(
+      currentSeries.category_id || currentSeries.category?.id || categories[0]?.id || 1
+    );
+    setSeriesEditStatus(currentSeries.status || 'ACTIVE');
+    setIsEditingSeries(true);
+  };
+
+  const handleSaveSeries = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!seriesEditTitle.trim() || !seriesEditDescription.trim()) {
+      showToast(
+        'Campos obrigatórios',
+        'Preencha o título e a descrição da série.',
+        'warning'
+      );
+      return;
+    }
+    setIsSavingSeries(true);
+    try {
+      await updateSeries(currentSeries.id, {
+        title: seriesEditTitle.trim(),
+        subtitle: seriesEditSubtitle.trim() || null,
+        description: seriesEditDescription.trim(),
+        cadence_label: seriesEditCadence.trim() || 'Série de Estudos',
+        book_title: seriesEditBookTitle.trim() || null,
+        book_author: seriesEditBookAuthor.trim() || null,
+        cover_url: seriesEditCoverUrl.trim() || null,
+        category_id: seriesEditCategoryId,
+        status: seriesEditStatus as 'ACTIVE' | 'COMPLETED' | 'ARCHIVED',
+      });
+      setIsEditingSeries(false);
+    } finally {
+      setIsSavingSeries(false);
+    }
+  };
 
   const linkedWork = currentSeries.work_id
     ? works.find((w) => w.id === currentSeries.work_id) || currentSeries.work
@@ -513,28 +574,42 @@ export const SeriesDetailPage: React.FC = () => {
           <span>Voltar para Séries &amp; Cadernos</span>
         </Link>
 
-        {canDeleteSeries && (
-          <button
-            type="button"
-            onClick={async () => {
-              const ok = await requestConfirm({
-                title: 'Excluir Série / Caderno',
-                description: `Tem certeza que deseja excluir permanentemente a série "${currentSeries.title}" e todas as suas notas?`,
-                confirmLabel: 'Sim, Excluir Série',
-                cancelLabel: 'Cancelar',
-                variant: 'danger',
-              });
-              if (ok) {
-                await deleteSeries(currentSeries.id);
-                navigate('/series');
+        <div className="flex items-center gap-3">
+          {canEditSeries && (
+            <button
+              type="button"
+              onClick={() =>
+                isEditingSeries ? setIsEditingSeries(false) : startEditingSeries()
               }
-            }}
-            className="inline-flex items-center gap-1 text-red-700 dark:text-red-400 hover:underline font-semibold"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Excluir Série</span>
-          </button>
-        )}
+              className="inline-flex items-center gap-1 text-burgundy dark:text-gold hover:underline font-semibold"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>{isEditingSeries ? 'Cancelar Edição' : 'Editar Série'}</span>
+            </button>
+          )}
+          {canDeleteSeries && (
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await requestConfirm({
+                  title: 'Excluir Série / Caderno',
+                  description: `Tem certeza que deseja excluir permanentemente a série "${currentSeries.title}" e todas as suas notas?`,
+                  confirmLabel: 'Sim, Excluir Série',
+                  cancelLabel: 'Cancelar',
+                  variant: 'danger',
+                });
+                if (ok) {
+                  await deleteSeries(currentSeries.id);
+                  navigate('/series');
+                }
+              }}
+              className="inline-flex items-center gap-1 text-red-700 dark:text-red-400 hover:underline font-semibold"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Excluir Série</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Series Hero Card */}
@@ -618,6 +693,170 @@ export const SeriesDetailPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Inline Series Edit Form */}
+      {canEditSeries && isEditingSeries && (
+        <form
+          onSubmit={handleSaveSeries}
+          className="rounded-xl border-2 border-burgundy/40 dark:border-gold/40 bg-parchment dark:bg-slateDark-card p-5 sm:p-7 shadow-editorial space-y-4"
+        >
+          <div className="flex items-center justify-between border-b border-parchment-deep dark:border-slateDark-border pb-3">
+            <h3 className="font-serif text-lg sm:text-xl font-bold text-ink dark:text-slateDark-text flex items-center gap-2">
+              <Edit3 className="w-4 h-4 text-burgundy dark:text-gold" />
+              <span>Editar Dados da Série / Caderno</span>
+            </h3>
+            <button
+              type="button"
+              onClick={() => setIsEditingSeries(false)}
+              className="text-ink-muted hover:text-ink"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-1">
+              <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
+                Título da Série *
+              </label>
+              <input
+                type="text"
+                value={seriesEditTitle}
+                onChange={(e) => setSeriesEditTitle(e.target.value)}
+                required
+                className="w-full px-3 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
+                Subtítulo
+              </label>
+              <input
+                type="text"
+                value={seriesEditSubtitle}
+                onChange={(e) => setSeriesEditSubtitle(e.target.value)}
+                className="w-full px-3 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
+                Periodicidade / Rótulo
+              </label>
+              <input
+                type="text"
+                value={seriesEditCadence}
+                onChange={(e) => setSeriesEditCadence(e.target.value)}
+                placeholder="Ex.: Comentário Diário, Estudo Semanal"
+                className="w-full px-3 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-1">
+                <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
+                  Cátedra
+                </label>
+                <select
+                  value={seriesEditCategoryId}
+                  onChange={(e) => setSeriesEditCategoryId(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
+                  Status
+                </label>
+                <select
+                  value={seriesEditStatus}
+                  onChange={(e) => setSeriesEditStatus(e.target.value)}
+                  className="w-full px-3 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text"
+                >
+                  <option value="ACTIVE">Ativa</option>
+                  <option value="COMPLETED">Concluída</option>
+                  <option value="PAUSED">Pausada</option>
+                  <option value="ARCHIVED">Arquivada</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
+                Livro de Referência
+              </label>
+              <input
+                type="text"
+                value={seriesEditBookTitle}
+                onChange={(e) => setSeriesEditBookTitle(e.target.value)}
+                className="w-full px-3 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
+                Autor do Livro
+              </label>
+              <input
+                type="text"
+                value={seriesEditBookAuthor}
+                onChange={(e) => setSeriesEditBookAuthor(e.target.value)}
+                className="w-full px-3 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
+              URL da Imagem de Capa
+            </label>
+            <input
+              type="url"
+              value={seriesEditCoverUrl}
+              onChange={(e) => setSeriesEditCoverUrl(e.target.value)}
+              placeholder="https://..."
+              className="w-full px-3 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
+              Descrição *
+            </label>
+            <textarea
+              rows={3}
+              value={seriesEditDescription}
+              onChange={(e) => setSeriesEditDescription(e.target.value)}
+              required
+              className="w-full px-3 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text leading-relaxed"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setIsEditingSeries(false)}
+              className="px-4 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border text-xs font-semibold text-ink-secondary"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isSavingSeries}
+              className="px-5 py-2 rounded-md bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:text-slateDark-bg text-parchment text-xs sm:text-sm font-semibold shadow-sm disabled:opacity-50"
+            >
+              {isSavingSeries ? 'Salvando...' : 'Salvar Alterações'}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Quick Daily Entry Composer */}
       {canPublishInSeries && showNewEntryForm && (

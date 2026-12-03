@@ -150,6 +150,7 @@ interface AppContextType {
     workId?: number
   ) => Promise<void>;
   createSeries: (data: Partial<ReadingSeries>) => Promise<ReadingSeries>;
+  updateSeries: (seriesId: number, data: Partial<ReadingSeries>) => Promise<ReadingSeries>;
   deleteSeries: (seriesId: number) => Promise<void>;
   createSeriesEntry: (
     seriesId: number,
@@ -1500,6 +1501,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return res.series;
   };
 
+  const updateSeries = async (
+    seriesId: number,
+    data: Partial<ReadingSeries>
+  ): Promise<ReadingSeries> => {
+    const res = await apiService.updateSeries(seriesId, data, currentUser.role);
+    setSeries((prev) =>
+      prev.map((s) => (s.id === seriesId ? { ...s, ...res.series } : s))
+    );
+    if (res.log) {
+      prependAuditLog(res.log);
+    }
+    showToast(
+      'Série atualizada!',
+      `As informações de “${res.series.title}” foram salvas.`,
+      'success'
+    );
+    return res.series;
+  };
+
   const deleteSeries = async (seriesId: number) => {
     const res = await apiService.deleteSeries(seriesId, currentUser.role);
     setSeries((prev) => prev.filter((s) => s.id !== seriesId));
@@ -2617,6 +2637,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addComment,
         upvoteItem,
         createSeries,
+        updateSeries,
         deleteSeries,
         createSeriesEntry,
         updateSeriesEntry,

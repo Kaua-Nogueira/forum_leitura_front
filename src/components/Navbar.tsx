@@ -17,6 +17,7 @@ import {
   Bell,
   CheckCheck,
   UserPlus,
+  ScrollText,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -128,6 +129,18 @@ export const Navbar: React.FC = () => {
               >
                 <BookMarked className="w-3.5 h-3.5 text-burgundy dark:text-gold shrink-0" />
                 <span>Séries</span>
+              </Link>
+
+              <Link
+                to="/termos"
+                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
+                  location.pathname.startsWith('/termos')
+                    ? 'bg-parchment-deep dark:bg-slateDark-elevated text-ink dark:text-white'
+                    : 'text-ink-secondary dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-card'
+                }`}
+              >
+                <ScrollText className="w-3.5 h-3.5 text-burgundy dark:text-gold shrink-0" />
+                <span>Termos</span>
               </Link>
 
               {isAuthenticated && (
@@ -500,6 +513,18 @@ export const Navbar: React.FC = () => {
             >
               <BookMarked className="w-4 h-4 text-burgundy dark:text-gold" />
               <span>Séries &amp; Cadernos</span>
+            </Link>
+
+            <Link
+              to="/termos"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-semibold transition-colors ${
+                location.pathname.startsWith('/termos')
+                  ? 'bg-parchment-deep dark:bg-slateDark-elevated text-ink dark:text-white'
+                  : 'text-ink-secondary dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-card'
+              }`}
+            >
+              <ScrollText className="w-4 h-4 text-burgundy dark:text-gold" />
+              <span>Termos, Definições &amp; Moderação</span>
             </Link>
 
             {isAuthenticated && (
