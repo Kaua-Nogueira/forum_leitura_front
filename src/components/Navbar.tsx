@@ -199,7 +199,13 @@ export const Navbar: React.FC = () => {
                 <div ref={notifRef} className="relative">
                   <button
                     type="button"
-                    onClick={() => setIsNotifOpen((prev) => !prev)}
+                    onClick={() => {
+                      const next = !isNotifOpen;
+                      setIsNotifOpen(next);
+                      if (next && unreadNotificationsCount > 0) {
+                        markAllNotificationsRead();
+                      }
+                    }}
                     aria-label="Notificações"
                     title="Notificações e atividades recentes"
                     className={`relative p-1.5 rounded-md border transition-colors ${

@@ -21,6 +21,9 @@ import {
   ExternalLink,
   Lock,
   ShieldAlert,
+  CornerUpLeft,
+  Copy,
+  ChevronDown,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { User, DirectMessage } from '../types/schema';
@@ -77,8 +80,13 @@ export const ChatPage: React.FC = () => {
   const [staffOverrideByPartnerId, setStaffOverrideByPartnerId] = useState<
     Record<number, boolean>
   >({});
+  const [replyingTo, setReplyingTo] = useState<DirectMessage | null>(null);
+  const [copiedMsgId, setCopiedMsgId] = useState<number | null>(null);
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const streamRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Sync URL param `:userId`
   useEffect(() => {
@@ -336,16 +344,73 @@ export const ChatPage: React.FC = () => {
 
   const selectPartner = (userId: number) => {
     setSelectedPartnerId(userId);
+    setReplyingTo(null);
+    setShowSharePicker(false);
     navigate(`/mensagens/${userId}`, { replace: true });
+  };
+
+  const formatChatTime = (iso: string) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    if (sameDay) {
+      return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (d.toDateString() === yesterday.toDateString()) {
+      return 'Ontem';
+    }
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  };
+
+  const formatDateDivider = (iso: string) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const now = new Date();
+    if (d.toDateString() === now.toDateString()) return 'Hoje';
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (d.toDateString() === yesterday.toDateString()) return 'Ontem';
+    return d.toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: 'short',
+      year: d.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
+    });
+  };
+
+  const handleCopyMessage = async (msg: DirectMessage) => {
+    try {
+      await navigator.clipboard.writeText(msg.body);
+      setCopiedMsgId(msg.id);
+      setTimeout(() => setCopiedMsgId((prev) => (prev === msg.id ? null : prev)), 1600);
+    } catch {
+      // ignore clipboard restrictions
+    }
+  };
+
+  const handleStreamScroll = () => {
+    const el = streamRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollToBottom(distanceFromBottom > 180);
   };
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPartner) return;
-    const text =
+    const rawBody =
       messageInput.trim() ||
       (attachedItem ? `Compartilhou: ${attachedItem.title}` : '');
-    if (!text) return;
+    if (!rawBody) return;
+
+    const replySnippet = replyingTo
+      ? `> ${replyingTo.body.split('\n')[0].slice(0, 120)}${
+          replyingTo.body.length > 120 ? '…' : ''
+        }\n\n`
+      : '';
+    const text = `${replySnippet}${rawBody}`;
 
     setIsSending(true);
     try {
@@ -368,7 +433,11 @@ export const ChatPage: React.FC = () => {
       );
       setMessageInput('');
       setAttachedItem(null);
+      setReplyingTo(null);
       setShowSharePicker(false);
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+      }
     } finally {
       setIsSending(false);
     }
@@ -420,62 +489,68 @@ export const ChatPage: React.FC = () => {
 
   const myFollowers = getFollowersOf(currentUser.id);
   const myFollowing = getFollowingOf(currentUser.id);
+  const totalUnreadConversations = conversations.reduce(
+    (sum, c) => sum + c.unreadCount,
+    0
+  );
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4">
-      {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-slateDark-text flex items-center gap-2.5">
-            <MessageSquare className="w-6 h-6 text-burgundy dark:text-gold shrink-0" />
-            <span>Chat Privado, Pessoas &amp; Pesquisa</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-ink-muted dark:text-slateDark-muted">
-            Converse em privado, siga membros da comunidade ({myFollowing.length}{' '}
-            seguindo • {myFollowers.length} seguidores) e compartilhe textos, notas e
-            livros.
-          </p>
+    <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-2.5 sm:py-4 space-y-2.5 sm:space-y-3">
+      {/* Compact Header Bar */}
+      <div className="flex items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-burgundy/10 dark:bg-gold/15 text-burgundy dark:text-gold flex items-center justify-center shrink-0">
+            <MessageSquare className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="font-serif text-lg sm:text-2xl font-bold text-ink dark:text-slateDark-text truncate leading-tight">
+              Mensagens &amp; Comunidade
+            </h1>
+          </div>
+          <span className="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full bg-parchment-warm dark:bg-slateDark-card border border-parchment-deep dark:border-slateDark-border text-[11px] font-medium text-ink-secondary dark:text-slateDark-muted">
+            {myFollowing.length} seguindo · {myFollowers.length} seguidores
+          </span>
         </div>
 
         <button
           type="button"
           onClick={handleManualRefresh}
           disabled={isRefreshing}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card text-xs font-semibold text-ink dark:text-slateDark-text hover:border-burgundy transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card text-xs font-semibold text-ink dark:text-slateDark-text hover:border-burgundy dark:hover:border-gold transition-colors shrink-0"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${
               isRefreshing ? 'animate-spin text-burgundy dark:text-gold' : ''
             }`}
           />
-          <span>Atualizar Chat</span>
+          <span className="hidden sm:inline">Atualizar</span>
         </button>
       </div>
 
-      {/* Main 2-Column Chat & Discovery Shell (Mobile switches cleanly between list and active chat) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card shadow-editorial overflow-hidden min-h-[540px] lg:min-h-[640px]">
-        {/* LEFT SIDEBAR: SEARCH + TABS (CONVERSAS | PESSOAS | PESQUISAR TUDO) */}
+      {/* Main 2-Column App-Like Chat Shell */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 h-[calc(100dvh-7.75rem)] min-h-[500px] max-h-[820px] rounded-2xl border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card shadow-editorial overflow-hidden">
+        {/* LEFT SIDEBAR: SEARCH + TABS */}
         <aside
           className={`${
             selectedPartner ? 'hidden lg:flex' : 'flex'
-          } lg:col-span-5 xl:col-span-4 border-b lg:border-b-0 lg:border-r border-parchment-deep dark:border-slateDark-border flex-col bg-parchment-warm/60 dark:bg-slateDark-elevated/40`}
+          } h-full min-h-0 lg:col-span-5 xl:col-span-4 border-b lg:border-b-0 lg:border-r border-parchment-deep dark:border-slateDark-border flex-col bg-parchment-warm/50 dark:bg-slateDark-elevated/35`}
         >
           {/* Universal Search Bar */}
-          <div className="p-3.5 border-b border-parchment-deep dark:border-slateDark-border space-y-2.5">
+          <div className="p-3 border-b border-parchment-deep/80 dark:border-slateDark-border space-y-2.5 shrink-0">
             <div className="relative">
-              <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Pesquisar pessoas, mensagens, livros, notas..."
-                className="w-full pl-9 pr-8 py-2 rounded-lg border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-xs sm:text-sm text-ink dark:text-slateDark-text focus:outline-none focus:border-burgundy dark:focus:border-gold"
+                placeholder="Pesquisar pessoas, mensagens ou obras..."
+                className="w-full pl-9 pr-8 py-2 rounded-full border border-parchment-deep dark:border-slateDark-border bg-white/90 dark:bg-slateDark-bg text-xs sm:text-sm text-ink dark:text-slateDark-text placeholder:text-ink-muted/75 focus:outline-none focus:border-burgundy dark:focus:border-gold transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -483,11 +558,11 @@ export const ChatPage: React.FC = () => {
             </div>
 
             {/* 3 Mode Tabs */}
-            <div className="grid grid-cols-3 gap-1 bg-parchment dark:bg-slateDark-bg p-1 rounded-lg border border-parchment-deep dark:border-slateDark-border">
+            <div className="grid grid-cols-3 gap-1 bg-parchment dark:bg-slateDark-bg/80 p-1 rounded-xl border border-parchment-deep/80 dark:border-slateDark-border">
               <button
                 type="button"
                 onClick={() => setSidebarTab('CHATS')}
-                className={`py-1.5 px-2 rounded-md text-xs font-semibold transition-all flex items-center justify-center gap-1 ${
+                className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
                   sidebarTab === 'CHATS'
                     ? 'bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg shadow-xs'
                     : 'text-ink-secondary dark:text-slateDark-muted hover:text-ink'
@@ -495,25 +570,36 @@ export const ChatPage: React.FC = () => {
               >
                 <MessageSquare className="w-3.5 h-3.5 shrink-0" />
                 <span>Conversas</span>
+                {totalUnreadConversations > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold leading-tight ${
+                      sidebarTab === 'CHATS'
+                        ? 'bg-parchment/20 text-parchment dark:bg-slateDark-bg/20 dark:text-slateDark-bg'
+                        : 'bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg'
+                    }`}
+                  >
+                    {totalUnreadConversations}
+                  </span>
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setSidebarTab('PEOPLE')}
-                className={`py-1.5 px-2 rounded-md text-xs font-semibold transition-all flex items-center justify-center gap-1 ${
+                className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
                   sidebarTab === 'PEOPLE'
                     ? 'bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg shadow-xs'
                     : 'text-ink-secondary dark:text-slateDark-muted hover:text-ink'
                 }`}
               >
                 <Users className="w-3.5 h-3.5 shrink-0" />
-                <span>Pessoas ({otherUsers.length})</span>
+                <span>Pessoas</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setSidebarTab('SEARCH_ALL')}
-                className={`py-1.5 px-2 rounded-md text-xs font-semibold transition-all flex items-center justify-center gap-1 ${
+                className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
                   sidebarTab === 'SEARCH_ALL'
                     ? 'bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg shadow-xs'
                     : 'text-ink-secondary dark:text-slateDark-muted hover:text-ink'
@@ -526,7 +612,7 @@ export const ChatPage: React.FC = () => {
           </div>
 
           {/* Sidebar List Content */}
-          <div className="flex-1 overflow-y-auto max-h-[540px] divide-y divide-parchment-deep/60 dark:divide-slateDark-border/60">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-parchment-deep/40 dark:divide-slateDark-border/40">
             {sidebarTab === 'CHATS' && (
               <>
                 {filteredConversations.length === 0 ? (
@@ -582,11 +668,8 @@ export const ChatPage: React.FC = () => {
                               {partner.name}
                             </span>
                             {lastMessage && (
-                              <span className="text-[10px] font-mono text-ink-muted shrink-0">
-                                {new Date(lastMessage.created_at).toLocaleTimeString(
-                                  'pt-BR',
-                                  { hour: '2-digit', minute: '2-digit' }
-                                )}
+                              <span className="text-[11px] text-ink-muted shrink-0">
+                                {formatChatTime(lastMessage.created_at)}
                               </span>
                             )}
                           </div>
@@ -910,7 +993,7 @@ export const ChatPage: React.FC = () => {
         <section
           className={`${
             selectedPartner ? 'flex' : 'hidden lg:flex'
-          } lg:col-span-7 xl:col-span-8 flex-col bg-parchment dark:bg-slateDark-card`}
+          } h-full min-h-0 lg:col-span-7 xl:col-span-8 flex-col bg-parchment dark:bg-slateDark-card relative`}
         >
           {!selectedPartner ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
@@ -919,12 +1002,11 @@ export const ChatPage: React.FC = () => {
               </div>
               <div className="max-w-md space-y-1.5">
                 <h2 className="font-serif text-2xl font-bold text-ink dark:text-slateDark-text">
-                  Selecione uma pessoa para conversar
+                  Selecione uma conversa
                 </h2>
                 <p className="text-xs sm:text-sm text-ink-secondary dark:text-slateDark-muted leading-relaxed">
-                  Escolha um membro na lista à esquerda ou pesquise por nome, área de
-                  interesse, livro ou nota da Confissão de Fé de Westminster para
-                  iniciar um diálogo privado.
+                  Escolha um membro na lista à esquerda ou pesquise por nome, livro ou
+                  nota para iniciar um diálogo privado.
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
@@ -934,61 +1016,64 @@ export const ChatPage: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg text-xs sm:text-sm font-semibold shadow-xs"
                 >
                   <Users className="w-4 h-4" />
-                  <span>Descobrir Pessoas para Seguir e Conversar</span>
+                  <span>Descobrir Pessoas</span>
                 </button>
               </div>
             </div>
           ) : (
             <>
               {/* Active Partner Header */}
-              <header className="p-4 border-b border-parchment-deep dark:border-slateDark-border bg-parchment-warm/80 dark:bg-slateDark-elevated/70 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <header className="px-3.5 py-3 sm:px-5 border-b border-parchment-deep/80 dark:border-slateDark-border bg-parchment-warm/90 dark:bg-slateDark-elevated/80 backdrop-blur-sm flex items-center justify-between gap-2.5 shrink-0">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                   <button
                     type="button"
                     onClick={() => setSelectedPartnerId(null)}
-                    className="lg:hidden p-1.5 rounded-md border border-parchment-deep dark:border-slateDark-border text-ink-secondary"
+                    className="lg:hidden p-1.5 rounded-lg border border-parchment-deep dark:border-slateDark-border text-ink-secondary hover:bg-parchment dark:hover:bg-slateDark-card"
                     title="Voltar para lista"
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
 
-                  <Link to={`/perfil/${selectedPartner.id}`} className="shrink-0">
+                  <Link to={`/perfil/${selectedPartner.id}`} className="shrink-0 relative">
                     {selectedPartner.avatar_url ? (
                       <img
                         src={selectedPartner.avatar_url}
                         alt={selectedPartner.name}
-                        className="w-11 h-11 rounded-full object-cover border-2 border-burgundy/30 dark:border-gold/50"
+                        className="w-10 h-10 rounded-full object-cover border border-burgundy/30 dark:border-gold/50"
                       />
                     ) : (
-                      <div className="w-11 h-11 rounded-full bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg font-serif font-bold text-base flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg font-serif font-bold text-sm flex items-center justify-center">
                         {selectedPartner.name.charAt(0).toUpperCase()}
                       </div>
                     )}
                   </Link>
 
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <Link
                         to={`/perfil/${selectedPartner.id}`}
-                        className="font-serif font-bold text-base sm:text-lg text-ink dark:text-slateDark-text hover:text-burgundy dark:hover:text-gold truncate"
+                        className="font-serif font-bold text-sm sm:text-base text-ink dark:text-slateDark-text hover:text-burgundy dark:hover:text-gold truncate"
                       >
                         {selectedPartner.name}
                       </Link>
-                      <span className="px-2 py-0.5 rounded bg-burgundy/15 text-burgundy dark:bg-gold/20 dark:text-gold text-[10px] font-bold uppercase">
-                        {selectedPartner.role}
-                      </span>
+                      {isFollowingUser(selectedPartner.id) &&
+                        isFollowingUser(currentUser.id, selectedPartner.id) && (
+                          <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded-full bg-forest/15 text-forest dark:text-emerald-300 text-[10px] font-semibold">
+                            Mútuos
+                          </span>
+                        )}
                     </div>
-                    <p className="text-xs text-ink-secondary dark:text-slateDark-muted truncate">
-                      {selectedPartner.title_badge || 'Membro da Comunidade'}
+                    <p className="text-[11px] text-ink-secondary dark:text-slateDark-muted truncate">
+                      {selectedPartner.title_badge || selectedPartner.role}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => toggleFollowUser(selectedPartner.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                       isFollowingUser(selectedPartner.id)
                         ? 'bg-forest/15 text-forest dark:text-emerald-300 border border-forest/30'
                         : 'bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg'
@@ -997,7 +1082,7 @@ export const ChatPage: React.FC = () => {
                     {isFollowingUser(selectedPartner.id) ? (
                       <>
                         <UserCheck className="w-3.5 h-3.5" />
-                        <span>Seguindo</span>
+                        <span className="hidden sm:inline">Seguindo</span>
                       </>
                     ) : (
                       <>
@@ -1009,110 +1094,93 @@ export const ChatPage: React.FC = () => {
 
                   <Link
                     to={`/perfil/${selectedPartner.id}`}
-                    className="px-3 py-1.5 rounded-lg border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card text-xs font-semibold text-ink dark:text-slateDark-text hover:border-burgundy"
+                    className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card text-xs font-semibold text-ink dark:text-slateDark-text hover:border-burgundy dark:hover:border-gold"
                   >
-                    Ver Perfil
+                    Perfil
                   </Link>
                 </div>
               </header>
 
               {/* Messages Stream */}
-              <div className="flex-1 p-4 sm:p-6 overflow-y-auto max-h-[460px] space-y-3 bg-parchment/50 dark:bg-slateDark-bg/40">
+              <div
+                ref={streamRef}
+                onScroll={handleStreamScroll}
+                className="flex-1 min-h-0 p-3.5 sm:p-5 overflow-y-auto bg-parchment/40 dark:bg-slateDark-bg/35 relative"
+              >
                 {activeMessages.length === 0 ? (
-                  <div className="py-16 text-center space-y-2">
-                    <Sparkles className="w-7 h-7 text-burgundy dark:text-gold mx-auto opacity-70" />
+                  <div className="h-full flex flex-col items-center justify-center py-12 text-center space-y-2">
+                    <div className="w-12 h-12 rounded-2xl bg-burgundy/10 dark:bg-gold/15 text-burgundy dark:text-gold flex items-center justify-center">
+                      <Sparkles className="w-6 h-6" />
+                    </div>
                     <p className="font-serif text-base font-bold text-ink dark:text-slateDark-text">
-                      Inicie sua conversa privada com {selectedPartner.name}
+                      Inicie sua conversa com {selectedPartner.name}
                     </p>
-                    <p className="text-xs text-ink-muted max-w-sm mx-auto">
-                      Envie uma mensagem abaixo ou clique em{' '}
-                      <strong>Compartilhar Texto/Nota</strong> para enviar uma
-                      referência de leitura.
+                    <p className="text-xs text-ink-muted max-w-xs mx-auto">
+                      Envie uma mensagem abaixo ou anexe um livro, artigo ou nota de estudo.
                     </p>
                   </div>
                 ) : (
-                  activeMessages.map((msg) => {
-                    const isMine =
-                      Number(msg.sender_id) === Number(currentUser.id);
-                    const timeStr = new Date(msg.created_at).toLocaleTimeString(
-                      'pt-BR',
-                      { hour: '2-digit', minute: '2-digit' }
-                    );
-                    const dateStr = new Date(msg.created_at).toLocaleDateString(
-                      'pt-BR',
-                      { day: '2-digit', month: '2-digit' }
-                    );
+                  <div className="space-y-1">
+                    {activeMessages.map((msg, idx) => {
+                      const isMine =
+                        Number(msg.sender_id) === Number(currentUser.id);
+                      const prevMsg = idx > 0 ? activeMessages[idx - 1] : null;
+                      const currDay = new Date(msg.created_at).toDateString();
+                      const prevDay = prevMsg
+                        ? new Date(prevMsg.created_at).toDateString()
+                        : null;
+                      const showDayDivider = currDay !== prevDay;
+                      const isGroupedWithPrev =
+                        !showDayDivider &&
+                        prevMsg &&
+                        Number(prevMsg.sender_id) === Number(msg.sender_id) &&
+                        new Date(msg.created_at).getTime() -
+                          new Date(prevMsg.created_at).getTime() <
+                          3 * 60 * 1000;
 
-                    return (
-                      <div
-                        key={msg.id}
-                        className={`flex ${
-                          isMine ? 'justify-end' : 'justify-start'
-                        }`}
-                      >
-                        <div
-                          className={`max-w-[85%] sm:max-w-[72%] rounded-2xl px-4 py-2.5 shadow-xs space-y-2 ${
-                            isMine
-                              ? 'bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg rounded-br-xs'
-                              : 'bg-parchment-warm dark:bg-slateDark-elevated text-ink dark:text-slateDark-text border border-parchment-deep dark:border-slateDark-border rounded-bl-xs'
-                          }`}
-                        >
-                          {/* Shared Content Card inside Message */}
-                          {msg.shared_title && msg.shared_slug && (
-                            <Link
-                              to={resolveSharedUrl(
-                                msg.shared_type,
-                                msg.shared_slug
-                              )}
-                              className={`block p-2.5 rounded-xl border text-xs transition-opacity hover:opacity-95 ${
-                                isMine
-                                  ? 'bg-black/20 border-white/20 text-parchment dark:bg-black/15 dark:border-black/20 dark:text-slateDark-bg'
-                                  : 'bg-parchment dark:bg-slateDark-card border-parchment-deep dark:border-slateDark-border text-ink dark:text-slateDark-text'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2 font-bold text-[10px] uppercase tracking-wider opacity-85">
-                                <span>
-                                  📚 Conteúdo Compartilhado ({msg.shared_type})
-                                </span>
-                                <ExternalLink className="w-3 h-3 shrink-0" />
-                              </div>
-                              <p className="font-serif font-bold text-sm mt-0.5 underline">
-                                {msg.shared_title}
-                              </p>
-                            </Link>
+                      const timeStr = new Date(msg.created_at).toLocaleTimeString(
+                        'pt-BR',
+                        { hour: '2-digit', minute: '2-digit' }
+                      );
+
+                      return (
+                        <React.Fragment key={msg.id}>
+                          {showDayDivider && (
+                            <div className="flex items-center justify-center py-3">
+                              <span className="px-3 py-0.5 rounded-full bg-parchment-warm dark:bg-slateDark-elevated border border-parchment-deep/80 dark:border-slateDark-border text-[11px] font-semibold text-ink-muted dark:text-slateDark-muted shadow-2xs">
+                                {formatDateDivider(msg.created_at)}
+                              </span>
+                            </div>
                           )}
 
-                          <p className="text-sm whitespace-pre-line leading-relaxed break-words">
-                            {msg.body}
-                          </p>
-
                           <div
-                            className={`flex items-center justify-end gap-2 text-[10px] ${
-                              isMine
-                                ? 'text-parchment/80 dark:text-slateDark-bg/75'
-                                : 'text-ink-muted dark:text-slateDark-muted'
-                            }`}
+                            className={`group flex items-end gap-1.5 ${
+                              isMine ? 'justify-end' : 'justify-start'
+                            } ${isGroupedWithPrev ? 'mt-0.5' : 'mt-3'}`}
                           >
-                            <span>
-                              {dateStr} às {timeStr}
-                            </span>
+                            {/* Subtle hover actions on left for outgoing messages */}
                             {isMine && (
-                              <>
-                                {msg.read_at ? (
-                                  <span
-                                    className="inline-flex items-center gap-0.5 font-semibold"
-                                    title="Visualizada"
-                                  >
-                                    <CheckCheck className="w-3.5 h-3.5" />
-                                  </span>
-                                ) : (
-                                  <span
-                                    className="inline-flex items-center gap-0.5"
-                                    title="Enviada"
-                                  >
-                                    <Check className="w-3 h-3" />
-                                  </span>
-                                )}
+                              <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 pb-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setReplyingTo(msg)}
+                                  className="p-1 rounded-md text-ink-muted hover:text-burgundy dark:hover:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
+                                  title="Responder"
+                                >
+                                  <CornerUpLeft className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyMessage(msg)}
+                                  className="p-1 rounded-md text-ink-muted hover:text-burgundy dark:hover:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
+                                  title="Copiar texto"
+                                >
+                                  {copiedMsgId === msg.id ? (
+                                    <Check className="w-3.5 h-3.5 text-forest dark:text-emerald-400" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
                                 <button
                                   type="button"
                                   onClick={async () => {
@@ -1128,21 +1196,132 @@ export const ChatPage: React.FC = () => {
                                       deleteDirectMessage(msg.id);
                                     }
                                   }}
-                                  className="hover:opacity-100 opacity-75 ml-1"
+                                  className="p-1 rounded-md text-ink-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
                                   title="Excluir mensagem"
                                 >
-                                  <Trash2 className="w-3 h-3" />
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
-                              </>
+                              </div>
+                            )}
+
+                            <div
+                              className={`max-w-[85%] sm:max-w-[72%] px-3.5 py-2 shadow-2xs space-y-1.5 ${
+                                isMine
+                                  ? `bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg rounded-2xl ${
+                                      isGroupedWithPrev ? 'rounded-tr-md' : 'rounded-br-sm'
+                                    }`
+                                  : `bg-parchment-warm dark:bg-slateDark-elevated text-ink dark:text-slateDark-text border border-parchment-deep/80 dark:border-slateDark-border rounded-2xl ${
+                                      isGroupedWithPrev ? 'rounded-tl-md' : 'rounded-bl-sm'
+                                    }`
+                              }`}
+                            >
+                              {/* Shared Content Card inside Message */}
+                              {msg.shared_title && msg.shared_slug && (
+                                <Link
+                                  to={resolveSharedUrl(
+                                    msg.shared_type,
+                                    msg.shared_slug
+                                  )}
+                                  className={`block p-2.5 rounded-xl border text-xs transition-opacity hover:opacity-95 ${
+                                    isMine
+                                      ? 'bg-black/15 border-white/20 text-parchment dark:bg-black/10 dark:border-black/20 dark:text-slateDark-bg'
+                                      : 'bg-parchment dark:bg-slateDark-card border-parchment-deep dark:border-slateDark-border text-ink dark:text-slateDark-text'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-2 font-bold text-[10px] uppercase tracking-wider opacity-85">
+                                    <span className="inline-flex items-center gap-1">
+                                      <BookOpen className="w-3 h-3" />
+                                      <span>{msg.shared_type}</span>
+                                    </span>
+                                    <ExternalLink className="w-3 h-3 shrink-0" />
+                                  </div>
+                                  <p className="font-serif font-bold text-xs sm:text-sm mt-0.5 underline">
+                                    {msg.shared_title}
+                                  </p>
+                                </Link>
+                              )}
+
+                              <p className="text-[13px] sm:text-sm whitespace-pre-line leading-relaxed break-words">
+                                {msg.body}
+                              </p>
+
+                              <div
+                                className={`flex items-center justify-end gap-1.5 text-[10px] leading-none ${
+                                  isMine
+                                    ? 'text-parchment/80 dark:text-slateDark-bg/75'
+                                    : 'text-ink-muted dark:text-slateDark-muted'
+                                }`}
+                              >
+                                <span>{timeStr}</span>
+                                {isMine && (
+                                  <>
+                                    {msg.read_at ? (
+                                      <span
+                                        className="inline-flex items-center"
+                                        title="Visualizada"
+                                      >
+                                        <CheckCheck className="w-3.5 h-3.5" />
+                                      </span>
+                                    ) : (
+                                      <span
+                                        className="inline-flex items-center"
+                                        title="Enviada"
+                                      >
+                                        <Check className="w-3 h-3" />
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Subtle hover actions on right for incoming messages */}
+                            {!isMine && (
+                              <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5 pb-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setReplyingTo(msg)}
+                                  className="p-1 rounded-md text-ink-muted hover:text-burgundy dark:hover:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
+                                  title="Responder"
+                                >
+                                  <CornerUpLeft className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyMessage(msg)}
+                                  className="p-1 rounded-md text-ink-muted hover:text-burgundy dark:hover:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated"
+                                  title="Copiar texto"
+                                >
+                                  {copiedMsgId === msg.id ? (
+                                    <Check className="w-3.5 h-3.5 text-forest dark:text-emerald-400" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+                              </div>
                             )}
                           </div>
-                        </div>
-                      </div>
-                    );
-                  })
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
                 )}
                 <div ref={messagesEndRef} />
               </div>
+
+              {/* Floating Scroll-to-Bottom Button */}
+              {showScrollToBottom && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                  className="absolute right-5 bottom-20 z-10 w-9 h-9 rounded-full bg-parchment-warm dark:bg-slateDark-elevated border border-parchment-deep dark:border-slateDark-border shadow-md flex items-center justify-center text-burgundy dark:text-gold hover:scale-105 transition-transform"
+                  title="Ir para as mensagens mais recentes"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+              )}
 
               {/* In-Chat Content Share Picker Drawer ("Pesquisar Coisas no Chat") */}
               {showSharePicker && (
@@ -1288,48 +1467,86 @@ export const ChatPage: React.FC = () => {
                 }
 
                 return (
-                  <form
-                    onSubmit={handleSend}
-                    className="p-3.5 sm:p-4 border-t border-parchment-deep dark:border-slateDark-border bg-parchment-warm/70 dark:bg-slateDark-elevated/60 flex items-end gap-2"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setShowSharePicker((v) => !v)}
-                      title="Pesquisar e anexar livro, ensaio ou nota da CFW na mensagem"
-                      className={`p-2.5 rounded-xl border transition-colors shrink-0 ${
-                        showSharePicker
-                          ? 'bg-burgundy text-parchment border-burgundy dark:bg-gold dark:text-slateDark-bg'
-                          : 'bg-parchment dark:bg-slateDark-card border-parchment-deep dark:border-slateDark-border text-ink-secondary dark:text-gold hover:border-burgundy'
-                      }`}
-                    >
-                      <Share2 className="w-4 h-4" />
-                    </button>
+                  <div className="border-t border-parchment-deep/80 dark:border-slateDark-border bg-parchment-warm/70 dark:bg-slateDark-elevated/60 shrink-0">
+                    {replyingTo && (
+                      <div className="px-3.5 py-2 border-b border-parchment-deep/60 dark:border-slateDark-border/60 flex items-center justify-between gap-2 text-xs bg-parchment/80 dark:bg-slateDark-card/80">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CornerUpLeft className="w-3.5 h-3.5 text-burgundy dark:text-gold shrink-0" />
+                          <div className="min-w-0 border-l-2 border-burgundy dark:border-gold pl-2">
+                            <span className="font-semibold text-[11px] text-burgundy dark:text-gold block">
+                              Respondendo a{' '}
+                              {Number(replyingTo.sender_id) === Number(currentUser.id)
+                                ? 'você mesmo'
+                                : selectedPartner.name}
+                            </span>
+                            <p className="text-xs text-ink-secondary dark:text-slateDark-muted truncate">
+                              {replyingTo.body}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setReplyingTo(null)}
+                          className="p-1 text-ink-muted hover:text-ink"
+                          title="Cancelar resposta"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
 
-                    <textarea
-                      rows={1}
-                      value={messageInput}
-                      onChange={(e) => setMessageInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          handleSend(e);
+                    <form
+                      onSubmit={handleSend}
+                      className="p-2.5 sm:p-3.5 flex items-end gap-2"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setShowSharePicker((v) => !v)}
+                        title="Pesquisar e anexar livro, ensaio ou nota na mensagem"
+                        className={`p-2.5 rounded-full border transition-colors shrink-0 ${
+                          showSharePicker
+                            ? 'bg-burgundy text-parchment border-burgundy dark:bg-gold dark:text-slateDark-bg'
+                            : 'bg-parchment dark:bg-slateDark-card border-parchment-deep dark:border-slateDark-border text-ink-secondary dark:text-gold hover:border-burgundy'
+                        }`}
+                      >
+                        <Share2 className="w-4 h-4" />
+                      </button>
+
+                      <textarea
+                        ref={textareaRef}
+                        rows={1}
+                        value={messageInput}
+                        onChange={(e) => {
+                          setMessageInput(e.target.value);
+                          e.target.style.height = 'auto';
+                          e.target.style.height = `${Math.min(e.target.scrollHeight, 128)}px`;
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSend(e);
+                          } else if (e.key === 'Escape') {
+                            if (showSharePicker) setShowSharePicker(false);
+                            else if (replyingTo) setReplyingTo(null);
+                          }
+                        }}
+                        placeholder={`Mensagem para ${selectedPartner.name}...`}
+                        className="flex-1 px-4 py-2.5 rounded-2xl border border-parchment-deep dark:border-slateDark-border bg-white/95 dark:bg-slateDark-bg text-xs sm:text-sm text-ink dark:text-slateDark-text focus:outline-none focus:border-burgundy dark:focus:border-gold resize-none max-h-32 overflow-y-auto leading-snug"
+                      />
+
+                      <button
+                        type="submit"
+                        disabled={
+                          isSending || (!messageInput.trim() && !attachedItem)
                         }
-                      }}
-                      placeholder={`Escreva uma mensagem privada para ${selectedPartner.name}... (Enter para enviar)`}
-                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-xs sm:text-sm text-ink dark:text-slateDark-text focus:outline-none focus:border-burgundy dark:focus:border-gold resize-none"
-                    />
-
-                    <button
-                      type="submit"
-                      disabled={
-                        isSending || (!messageInput.trim() && !attachedItem)
-                      }
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:text-slateDark-bg text-parchment text-xs sm:text-sm font-semibold shadow-sm transition-all disabled:opacity-50 shrink-0"
-                    >
-                      <Send className="w-4 h-4" />
-                      <span className="hidden sm:inline">Enviar</span>
-                    </button>
-                  </form>
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light dark:text-slateDark-bg text-parchment text-xs sm:text-sm font-semibold shadow-sm transition-all disabled:opacity-40 shrink-0"
+                        title="Enviar mensagem (Enter)"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span className="hidden sm:inline">Enviar</span>
+                      </button>
+                    </form>
+                  </div>
                 );
               })()}
             </>

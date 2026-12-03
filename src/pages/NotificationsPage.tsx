@@ -125,6 +125,12 @@ export const NotificationsPage: React.FC = () => {
     refreshNotifications();
   }, [refreshNotifications]);
 
+  useEffect(() => {
+    if (isAuthenticated && unreadNotificationsCount > 0) {
+      markAllNotificationsRead();
+    }
+  }, [isAuthenticated, unreadNotificationsCount, markAllNotificationsRead]);
+
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
