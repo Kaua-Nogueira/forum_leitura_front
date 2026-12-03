@@ -84,7 +84,6 @@ export const ChatPage: React.FC = () => {
   const [copiedMsgId, setCopiedMsgId] = useState<number | null>(null);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const streamRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -132,8 +131,14 @@ export const ChatPage: React.FC = () => {
       );
   }, [directMessages, currentUser.id, selectedPartnerId]);
 
+  const scrollStreamToBottom = (behavior: ScrollBehavior = 'smooth') => {
+    const el = streamRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior });
+  };
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    scrollStreamToBottom('smooth');
   }, [activeMessages.length, selectedPartnerId]);
 
   // All other members (excluding current user and banned accounts)
@@ -1306,16 +1311,13 @@ export const ChatPage: React.FC = () => {
                     })}
                   </div>
                 )}
-                <div ref={messagesEndRef} />
               </div>
 
               {/* Floating Scroll-to-Bottom Button */}
               {showScrollToBottom && (
                 <button
                   type="button"
-                  onClick={() =>
-                    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-                  }
+                  onClick={() => scrollStreamToBottom('smooth')}
                   className="absolute right-5 bottom-20 z-10 w-9 h-9 rounded-full bg-parchment-warm dark:bg-slateDark-elevated border border-parchment-deep dark:border-slateDark-border shadow-md flex items-center justify-center text-burgundy dark:text-gold hover:scale-105 transition-transform"
                   title="Ir para as mensagens mais recentes"
                 >

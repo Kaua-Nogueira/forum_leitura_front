@@ -315,25 +315,6 @@ export const Navbar: React.FC = () => {
                 </div>
 
                 <Link
-                  to="/notificacoes"
-                  className={`flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-semibold transition-colors ${
-                    location.pathname.startsWith('/notificacoes')
-                      ? 'bg-parchment-deep dark:bg-slateDark-elevated text-ink dark:text-white'
-                      : 'text-ink-secondary dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-card'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Bell className="w-4 h-4 text-burgundy dark:text-gold" />
-                    <span>Notificações</span>
-                  </div>
-                  {unreadNotificationsCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg">
-                      {unreadNotificationsCount} novas
-                    </span>
-                  )}
-                </Link>
-
-                <Link
                   to="/perfil"
                   title={`Meu Perfil: ${currentUser.name} (${currentUser.role})`}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors ${
