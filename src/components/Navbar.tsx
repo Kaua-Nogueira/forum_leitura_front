@@ -19,6 +19,7 @@ import {
   UserPlus,
   ScrollText,
   Search,
+  ChevronDown,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { GlobalSearchModal } from './GlobalSearchModal';
@@ -47,8 +48,10 @@ export const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement | null>(null);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -61,24 +64,28 @@ export const Navbar: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Close mobile drawer and notif dropdown whenever route changes
+  // Close mobile drawer and dropdowns whenever route changes
   useEffect(() => {
     setIsMobileMenuOpen(false);
     setIsNotifOpen(false);
+    setIsUserMenuOpen(false);
   }, [location.pathname]);
 
-  // Close notif dropdown on outside click
+  // Close dropdowns on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setIsNotifOpen(false);
       }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
     };
-    if (isNotifOpen) {
+    if (isNotifOpen || isUserMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isNotifOpen]);
+  }, [isNotifOpen, isUserMenuOpen]);
 
   const pendingFlagsCount =
     moderationFlags.filter((f) => f.status === 'PENDING').length +
@@ -121,11 +128,11 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Desktop Navigation & Actions */}
-          <div className="hidden lg:flex items-center justify-end gap-1.5 xl:gap-2 ml-auto min-w-0">
-            <nav className="flex items-center gap-1">
+          <div className="hidden lg:flex items-center justify-end gap-3 ml-auto min-w-0">
+            <nav className="flex items-center gap-1.5">
               <Link
                 to="/"
-                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
                   location.pathname === '/'
                     ? 'bg-parchment-deep dark:bg-slateDark-elevated text-ink dark:text-white'
                     : 'text-ink-secondary dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-card'
@@ -136,7 +143,7 @@ export const Navbar: React.FC = () => {
 
               <Link
                 to="/series"
-                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
                   location.pathname.startsWith('/series')
                     ? 'bg-parchment-deep dark:bg-slateDark-elevated text-ink dark:text-white'
                     : 'text-ink-secondary dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-card'
@@ -146,22 +153,10 @@ export const Navbar: React.FC = () => {
                 <span>Séries</span>
               </Link>
 
-              <Link
-                to="/termos"
-                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
-                  location.pathname.startsWith('/termos')
-                    ? 'bg-parchment-deep dark:bg-slateDark-elevated text-ink dark:text-white'
-                    : 'text-ink-secondary dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-card'
-                }`}
-              >
-                <ScrollText className="w-3.5 h-3.5 text-burgundy dark:text-gold shrink-0" />
-                <span>Termos</span>
-              </Link>
-
               {isAuthenticated && (
                 <Link
                   to="/mensagens"
-                  className={`relative px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
+                  className={`relative px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
                     location.pathname.startsWith('/mensagens')
                       ? 'bg-parchment-deep dark:bg-slateDark-elevated text-ink dark:text-white'
                       : 'text-ink-secondary dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-card'
@@ -177,38 +172,17 @@ export const Navbar: React.FC = () => {
                 </Link>
               )}
 
-              {isAuthenticated && permissions.can_moderate_queue && (
-                <>
-                  <Link
-                    to="/moderacao"
-                    className={`relative px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
-                      location.pathname === '/moderacao'
-                        ? 'bg-burgundy/15 dark:bg-gold/20 text-burgundy dark:text-gold border border-burgundy/30 dark:border-gold/40'
-                        : 'text-ink-secondary dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-card'
-                    }`}
-                  >
-                    <ShieldAlert className="w-3.5 h-3.5 text-burgundy dark:text-gold shrink-0" />
-                    <span>Moderação</span>
-                    {pendingFlagsCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg leading-none">
-                        {pendingFlagsCount}
-                      </span>
-                    )}
-                  </Link>
-
-                  <Link
-                    to="/logs"
-                    className={`px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
-                      location.pathname === '/logs'
-                        ? 'bg-burgundy/15 dark:bg-gold/20 text-burgundy dark:text-gold border border-burgundy/30 dark:border-gold/40'
-                        : 'text-ink-secondary dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-card'
-                    }`}
-                  >
-                    <ClipboardList className="w-3.5 h-3.5 text-burgundy dark:text-gold shrink-0" />
-                    <span>Logs</span>
-                  </Link>
-                </>
-              )}
+              <Link
+                to="/termos"
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
+                  location.pathname.startsWith('/termos')
+                    ? 'bg-parchment-deep dark:bg-slateDark-elevated text-ink dark:text-white'
+                    : 'text-ink-secondary dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-card'
+                }`}
+              >
+                <ScrollText className="w-3.5 h-3.5 text-burgundy dark:text-gold shrink-0" />
+                <span>Termos</span>
+              </Link>
             </nav>
 
             {/* Global Search Button (Ctrl+K) */}
@@ -217,19 +191,16 @@ export const Navbar: React.FC = () => {
               onClick={() => setIsSearchOpen(true)}
               aria-label="Pesquisar no site"
               title="Pesquisar obras, séries, debates e membros (Ctrl+K)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card text-ink-secondary dark:text-slateDark-text hover:border-burgundy/40 text-xs font-medium transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 p-2 xl:px-2.5 xl:py-1.5 rounded-md border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card text-ink-secondary dark:text-slateDark-text hover:border-burgundy/40 text-xs font-medium transition-colors shrink-0"
             >
               <Search className="w-3.5 h-3.5 text-burgundy dark:text-gold" />
-              <span className="hidden xl:inline">Buscar</span>
-              <kbd className="hidden xl:inline px-1.5 py-0.2 rounded bg-parchment dark:bg-slateDark-elevated border border-parchment-deep dark:border-slateDark-border text-[10px] font-mono text-ink-muted">
-                Ctrl K
-              </kbd>
+              <span className="hidden 2xl:inline">Buscar</span>
             </button>
 
             {/* Primary Button: Write about a Book */}
             <Link
               to="/escrever"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light text-parchment dark:text-slateDark-bg transition-all shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:hover:bg-gold-light text-parchment dark:text-slateDark-bg transition-all shadow-xs"
             >
               <Feather className="w-3.5 h-3.5 shrink-0" />
               <span>Escrever</span>
@@ -357,37 +328,105 @@ export const Navbar: React.FC = () => {
                   )}
                 </div>
 
-                <Link
-                  to="/perfil"
-                  title={`Meu Perfil: ${currentUser.name} (${currentUser.role})`}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors ${
-                    location.pathname.startsWith('/perfil')
-                      ? 'bg-burgundy/15 dark:bg-gold/20 text-burgundy dark:text-gold border-burgundy/30 dark:border-gold/40'
-                      : 'bg-parchment-warm dark:bg-slateDark-card border-parchment-deep dark:border-slateDark-border text-ink dark:text-slateDark-text hover:border-burgundy/40'
-                  }`}
-                >
-                  {currentUser.avatar_url ? (
-                    <img
-                      src={currentUser.avatar_url}
-                      alt={firstName}
-                      className="w-5 h-5 rounded-full object-cover border border-burgundy/30 dark:border-gold/40 shrink-0"
-                    />
-                  ) : (
-                    <span className="w-5 h-5 rounded-full bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg font-serif font-bold text-[11px] flex items-center justify-center shrink-0">
-                      {firstName.charAt(0).toUpperCase()}
-                    </span>
+                <div ref={userMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setIsUserMenuOpen((prev) => !prev)}
+                    title={`Conta: ${currentUser.name} (${currentUser.role})`}
+                    className={`relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors ${
+                      isUserMenuOpen ||
+                      location.pathname.startsWith('/perfil') ||
+                      location.pathname === '/moderacao' ||
+                      location.pathname === '/logs'
+                        ? 'bg-burgundy/15 dark:bg-gold/20 text-burgundy dark:text-gold border-burgundy/30 dark:border-gold/40'
+                        : 'bg-parchment-warm dark:bg-slateDark-card border-parchment-deep dark:border-slateDark-border text-ink dark:text-slateDark-text hover:border-burgundy/40'
+                    }`}
+                  >
+                    {currentUser.avatar_url ? (
+                      <img
+                        src={currentUser.avatar_url}
+                        alt={firstName}
+                        className="w-5 h-5 rounded-full object-cover border border-burgundy/30 dark:border-gold/40 shrink-0"
+                      />
+                    ) : (
+                      <span className="w-5 h-5 rounded-full bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg font-serif font-bold text-[11px] flex items-center justify-center shrink-0">
+                        {firstName.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="max-w-[84px] truncate">{firstName}</span>
+                    {permissions.can_moderate_queue && pendingFlagsCount > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg leading-tight">
+                        {pendingFlagsCount}
+                      </span>
+                    )}
+                    <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                  </button>
+
+                  {isUserMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-60 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card shadow-2xl z-50 overflow-hidden animate-fade-in py-1.5 text-xs">
+                      <div className="px-3.5 py-2 border-b border-parchment-deep/70 dark:border-slateDark-border">
+                        <p className="font-serif font-bold text-sm text-ink dark:text-slateDark-text truncate">
+                          {currentUser.name}
+                        </p>
+                        <p className="text-[11px] text-burgundy dark:text-gold font-semibold uppercase tracking-wider">
+                          {currentUser.role}
+                        </p>
+                      </div>
+
+                      <Link
+                        to="/perfil"
+                        onClick={() => setIsUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3.5 py-2 text-ink dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-elevated font-semibold"
+                      >
+                        <UserIcon className="w-3.5 h-3.5 text-burgundy dark:text-gold" />
+                        <span>Meu Perfil &amp; Lista de Leitura</span>
+                      </Link>
+
+                      {permissions.can_moderate_queue && (
+                        <>
+                          <Link
+                            to="/moderacao"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="flex items-center justify-between gap-2 px-3.5 py-2 text-ink dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-elevated font-semibold"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <ShieldAlert className="w-3.5 h-3.5 text-burgundy dark:text-gold" />
+                              <span>Moderação</span>
+                            </span>
+                            {pendingFlagsCount > 0 && (
+                              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg">
+                                {pendingFlagsCount}
+                              </span>
+                            )}
+                          </Link>
+
+                          <Link
+                            to="/logs"
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3.5 py-2 text-ink dark:text-slateDark-text hover:bg-parchment-warm dark:hover:bg-slateDark-elevated font-semibold"
+                          >
+                            <ClipboardList className="w-3.5 h-3.5 text-burgundy dark:text-gold" />
+                            <span>Logs &amp; Auditoria</span>
+                          </Link>
+                        </>
+                      )}
+
+                      <div className="my-1 border-t border-parchment-deep/70 dark:border-slateDark-border" />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          handleLogout();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-red-700 dark:text-red-400 hover:bg-red-500/10 font-semibold"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>Sair da Conta</span>
+                      </button>
+                    </div>
                   )}
-                  <span className="max-w-[90px] truncate">{firstName}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title="Encerrar sessão (Sair)"
-                  aria-label="Sair"
-                  className="p-1.5 rounded-md border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card text-ink-secondary dark:text-slateDark-text hover:text-burgundy dark:hover:text-red-400 hover:border-burgundy/40 transition-colors"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
+                </div>
               </div>
             ) : (
               <Link
