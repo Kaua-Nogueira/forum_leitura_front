@@ -90,6 +90,7 @@ export const ProfilePage: React.FC = () => {
     toggleFollowUser,
     bookmarks,
     toggleBookmark,
+    readSeriesEntryIds,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'SERIES' | 'WORKS' | 'TOPICS' | 'COMMENTS' | 'SAVED'>('SERIES');
@@ -1006,6 +1007,41 @@ export const ProfilePage: React.FC = () => {
             </span>
           </div>
         </div>
+
+        {/* Selos Editoriais Discretos */}
+        {(() => {
+          const earnedBadges: Array<{ label: string; detail: string }> = [];
+          if (userWorks.length >= 1) {
+            earnedBadges.push({ label: 'Colaborador Publicado', detail: 'Publicou resenha ou artigo' });
+          }
+          if (userSeries.length >= 1) {
+            earnedBadges.push({ label: 'Curador de Série', detail: 'Criou caderno de estudos' });
+          }
+          if (userTopics.length >= 1 || userComments.length >= 3) {
+            earnedBadges.push({ label: 'Debatedor Ativo', detail: 'Participa dos colóquios' });
+          }
+          if (isOwnProfile && readSeriesEntryIds.length >= 1) {
+            earnedBadges.push({ label: 'Leitor Dedicado', detail: `${readSeriesEntryIds.length} notas lidas` });
+          }
+          if (earnedBadges.length === 0) return null;
+          return (
+            <div className="pt-3 border-t border-parchment-deep/60 dark:border-slateDark-border flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted mr-1">
+                Selos:
+              </span>
+              {earnedBadges.map((b) => (
+                <span
+                  key={b.label}
+                  title={b.detail}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-burgundy/10 dark:bg-gold/15 border border-burgundy/20 dark:border-gold/30 text-[11px] font-semibold text-burgundy dark:text-gold"
+                >
+                  <Award className="w-3 h-3" />
+                  <span>{b.label}</span>
+                </span>
+              ))}
+            </div>
+          );
+        })()}
         </div>
       </section>
 

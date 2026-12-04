@@ -25,6 +25,8 @@ import {
 import { useApp } from '../context/AppContext';
 import { AffiliateButton } from '../components/AffiliateButton';
 import { BookmarkButton, CopyShareLinkButton } from '../components/ActionPills';
+import { ArticleToc } from '../components/ArticleToc';
+import { MarginNotesPanel } from '../components/MarginNotesPanel';
 import {
   RichTextRenderer,
   getReadingMetrics,
@@ -549,14 +551,28 @@ export const WorkDetailPage: React.FC = () => {
                     <p className="font-literary italic text-base sm:text-2xl text-ink dark:text-slateDark-text leading-relaxed">
                       “{q.quote_text}”
                     </p>
-                    <footer className="mt-2.5 text-xs font-sans font-semibold uppercase tracking-wider text-burgundy dark:text-gold-light">
-                      — {q.source_note}
+                    <footer className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-sans font-semibold uppercase tracking-wider text-burgundy dark:text-gold-light">
+                      <span>— {q.source_note}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(
+                            `/mensagens?quote=${encodeURIComponent(q.quote_text)}&title=${encodeURIComponent(work.title)}`
+                          )
+                        }
+                        className="no-print inline-flex items-center gap-1 px-2 py-0.5 rounded bg-parchment dark:bg-slateDark-card border border-parchment-deep dark:border-slateDark-border text-[11px] font-semibold normal-case text-ink-secondary dark:text-slateDark-muted hover:text-burgundy dark:hover:text-gold transition-colors"
+                      >
+                        <MessageSquare className="w-3 h-3" />
+                        <span>Citar no Chat</span>
+                      </button>
                     </footer>
                   </blockquote>
                 ))}
               </div>
             </div>
           )}
+
+          <ArticleToc content={work.synopsis} />
 
           {/* Full Essay Text */}
           <RichTextRenderer
@@ -566,6 +582,8 @@ export const WorkDetailPage: React.FC = () => {
             fontFamily={fontFamily}
             textAlign={textAlign}
           />
+
+          <MarginNotesPanel targetType="WORK" targetId={work.id} />
 
           {work.tags && work.tags.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pt-2">

@@ -116,10 +116,17 @@ export const RichTextRenderer: React.FC<RichTextRendererProps> = ({
         // 2. Subtítulo de seção (## Título ou ### Título)
         if (trimmed.startsWith('## ') || trimmed.startsWith('### ')) {
           const headingText = trimmed.replace(/^#{2,3}\s+/, '');
+          const headingId = `sec-${index}-${headingText
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '')}`;
           return (
             <h3
               key={index}
-              className={`font-serif text-xl sm:text-2xl font-bold text-ink dark:text-slateDark-text pt-4 pb-1 border-b border-parchment-deep/60 dark:border-slateDark-border/60 tracking-tight ${
+              id={headingId}
+              className={`scroll-mt-24 font-serif text-xl sm:text-2xl font-bold text-ink dark:text-slateDark-text pt-4 pb-1 border-b border-parchment-deep/60 dark:border-slateDark-border/60 tracking-tight ${
                 textAlign === 'center' ? 'text-center' : 'text-left'
               }`}
             >

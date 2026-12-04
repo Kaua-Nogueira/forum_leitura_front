@@ -18,6 +18,7 @@ import {
   DirectMessage,
   UserNotification,
   BookmarkRecord,
+  MarginNote,
 } from '../types/schema';
 
 declare global {
@@ -199,6 +200,7 @@ export interface BootstrapResponse {
   notifications?: UserNotification[];
   bookmarks?: BookmarkRecord[];
   read_series_entry_ids?: number[];
+  margin_notes?: MarginNote[];
 }
 
 export const apiService = {
@@ -634,6 +636,36 @@ export const apiService = {
         method: 'POST',
         body: JSON.stringify({ data_url: dataUrl }),
       },
+      role
+    );
+  },
+
+  async createMarginNote(
+    payload: {
+      target_type: 'WORK' | 'TOPIC' | 'SERIES_ENTRY';
+      target_id: number;
+      quote_excerpt?: string;
+      note_body: string;
+    },
+    role: UserRole
+  ): Promise<{ note: MarginNote }> {
+    return request<{ note: MarginNote }>(
+      '/margin-notes',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      role
+    );
+  },
+
+  async deleteMarginNote(
+    id: number,
+    role: UserRole
+  ): Promise<{ deleted: boolean; id: number }> {
+    return request<{ deleted: boolean; id: number }>(
+      `/margin-notes/${id}`,
+      { method: 'DELETE' },
       role
     );
   },

@@ -30,6 +30,8 @@ import { CommentThread } from '../components/CommentThread';
 import { AffiliateButton } from '../components/AffiliateButton';
 import { SeriesCoverPicker } from '../components/SeriesCoverPicker';
 import { BookmarkButton, CopyShareLinkButton } from '../components/ActionPills';
+import { ArticleToc } from '../components/ArticleToc';
+import { MarginNotesPanel } from '../components/MarginNotesPanel';
 
 export const SeriesDetailPage: React.FC = () => {
   const { slug, entrySlug } = useParams<{ slug: string; entrySlug?: string }>();
@@ -456,13 +458,17 @@ export const SeriesDetailPage: React.FC = () => {
                 </div>
               </form>
             ) : (
-              <RichTextRenderer
-                content={activeEntry.body}
-                dropcap={true}
-                fontSize={fontSize}
-                fontFamily={fontFamily}
-                textAlign={textAlign}
-              />
+              <div className="space-y-6">
+                <ArticleToc content={activeEntry.body} />
+                <RichTextRenderer
+                  content={activeEntry.body}
+                  dropcap={true}
+                  fontSize={fontSize}
+                  fontFamily={fontFamily}
+                  textAlign={textAlign}
+                />
+                <MarginNotesPanel targetType="SERIES_ENTRY" targetId={activeEntry.id} />
+              </div>
             )}
 
             {/* Footer actions: Upvote, Mark Read, Share, Edit, Delete */}

@@ -220,6 +220,16 @@ export interface BookmarkRecord {
   target_id: number;
 }
 
+export interface MarginNote {
+  id: number;
+  user_id: number;
+  target_type: 'WORK' | 'TOPIC' | 'SERIES_ENTRY';
+  target_id: number;
+  quote_excerpt?: string | null;
+  note_body: string;
+  created_at: string;
+}
+
 export interface UserFollowRecord {
   follower_id: number;
   following_id: number;

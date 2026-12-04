@@ -52,10 +52,12 @@ export const HomePage: React.FC = () => {
     upvoteItem,
     hasUserUpvoted,
     setFlagModalTarget,
+    isFollowingUser,
   } = useApp();
 
   const [selectedMediaFilter, setSelectedMediaFilter] = useState<string>('ALL');
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string>('ALL');
+  const [followingOnly, setFollowingOnly] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [deletePromptTarget, setDeletePromptTarget] = useState<{
     type: 'WORK' | 'TOPIC' | 'COMMENT';
@@ -108,6 +110,12 @@ export const HomePage: React.FC = () => {
   const approvedWorks = useMemo(() => {
     return works.filter((w) => {
       if (w.status !== 'APPROVED') return false;
+      if (
+        followingOnly &&
+        !isFollowingUser(w.submitted_by?.id || w.submitted_by_id || 0)
+      ) {
+        return false;
+      }
       if (selectedMediaFilter !== 'ALL' && w.media_type !== selectedMediaFilter) {
         return false;
       }
@@ -125,7 +133,7 @@ export const HomePage: React.FC = () => {
       }
       return true;
     });
-  }, [works, selectedMediaFilter, selectedCategorySlug, searchQuery, categories]);
+  }, [works, selectedMediaFilter, selectedCategorySlug, followingOnly, isFollowingUser, searchQuery, categories]);
 
   const filteredTopics = useMemo(() => {
     return topics.filter((t) => {
@@ -193,6 +201,7 @@ export const HomePage: React.FC = () => {
   const hasActiveFilter =
     selectedMediaFilter !== 'ALL' ||
     selectedCategorySlug !== 'ALL' ||
+    followingOnly ||
     searchQuery.trim().length > 0;
 
   return (
@@ -647,6 +656,7 @@ export const HomePage: React.FC = () => {
                   onClick={() => {
                     setSelectedMediaFilter('ALL');
                     setSelectedCategorySlug('ALL');
+                    setFollowingOnly(false);
                     setSearchQuery('');
                   }}
                   className="text-xs font-semibold text-burgundy dark:text-gold hover:underline shrink-0 text-left sm:text-right"
@@ -657,6 +667,20 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar">
+              {isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={() => setFollowingOnly((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-all shrink-0 ${
+                    followingOnly
+                      ? 'bg-burgundy text-parchment dark:bg-gold dark:text-slateDark-bg shadow-sm'
+                      : 'bg-parchment dark:bg-slateDark-elevated text-burgundy dark:text-gold border border-burgundy/30 dark:border-gold/30 hover:border-burgundy'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>De quem eu sigo</span>
+                </button>
+              )}
               {mediaFilters.map((filter) => {
                 const Icon = filter.icon;
                 const active = selectedMediaFilter === filter.id;

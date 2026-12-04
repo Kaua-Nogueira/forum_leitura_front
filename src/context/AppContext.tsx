@@ -18,6 +18,7 @@ import {
   DirectMessage,
   UserNotification,
   BookmarkRecord,
+  MarginNote,
 } from '../types/schema';
 import {
   DEMO_USERS,
@@ -255,6 +256,14 @@ interface AppContextType {
   readSeriesEntryIds: number[];
   isSeriesEntryRead: (entryId: number) => boolean;
   toggleSeriesEntryRead: (seriesId: number, entryId: number) => Promise<void>;
+  marginNotes: MarginNote[];
+  addMarginNote: (payload: {
+    target_type: 'WORK' | 'TOPIC' | 'SERIES_ENTRY';
+    target_id: number;
+    quote_excerpt?: string;
+    note_body: string;
+  }) => Promise<void>;
+  deleteMarginNote: (id: number) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -416,6 +425,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [bookmarks, setBookmarks] = useState<BookmarkRecord[]>([]);
   const [readSeriesEntryIds, setReadSeriesEntryIds] = useState<number[]>([]);
+  const [marginNotes, setMarginNotes] = useState<MarginNote[]>([]);
   const [settings, setSettings] = useState<PlatformSettings>(INITIAL_SETTINGS);
   const [apiConnected, setApiConnected] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -551,6 +561,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (data.read_series_entry_ids && Array.isArray(data.read_series_entry_ids)) {
           setReadSeriesEntryIds(data.read_series_entry_ids);
+        }
+        if (data.margin_notes && Array.isArray(data.margin_notes)) {
+          setMarginNotes(data.margin_notes);
         }
         if (data.settings) setSettings(data.settings);
         if (data.users?.length) {
@@ -2427,6 +2440,57 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [isAuthenticated, readSeriesEntryIds, apiConnected, currentUser.role, showToast]
   );
 
+  const addMarginNote = useCallback(
+    async (payload: {
+      target_type: 'WORK' | 'TOPIC' | 'SERIES_ENTRY';
+      target_id: number;
+      quote_excerpt?: string;
+      note_body: string;
+    }) => {
+      if (!isAuthenticated) {
+        showToast(
+          'Faça login para anotar',
+          'Entre na sua conta para salvar notas privadas à margem.',
+          'warning'
+        );
+        return;
+      }
+      if (apiConnected) {
+        const res = await apiService.createMarginNote(payload, currentUser.role);
+        setMarginNotes((prev) => [res.note, ...prev]);
+      } else {
+        setMarginNotes((prev) => [
+          {
+            id: Date.now(),
+            user_id: currentUser.id,
+            target_type: payload.target_type,
+            target_id: payload.target_id,
+            quote_excerpt: payload.quote_excerpt || null,
+            note_body: payload.note_body,
+            created_at: new Date().toISOString(),
+          },
+          ...prev,
+        ]);
+      }
+      showToast('Nota à margem salva!', 'Sua anotação privada foi registrada.', 'success');
+    },
+    [isAuthenticated, apiConnected, currentUser.role, currentUser.id, showToast]
+  );
+
+  const deleteMarginNote = useCallback(
+    async (id: number) => {
+      setMarginNotes((prev) => prev.filter((n) => n.id !== id));
+      if (apiConnected) {
+        try {
+          await apiService.deleteMarginNote(id, currentUser.role);
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [apiConnected, currentUser.role]
+  );
+
   const isFollowingUser = useCallback(
     (targetUserId: number, followerId?: number): boolean => {
       const fId = followerId ?? currentUser.id;
@@ -2778,6 +2842,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         readSeriesEntryIds,
         isSeriesEntryRead,
         toggleSeriesEntryRead,
+        marginNotes,
+        addMarginNote,
+        deleteMarginNote,
       }}
     >
       {children}

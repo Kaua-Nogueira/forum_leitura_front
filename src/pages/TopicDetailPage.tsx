@@ -27,6 +27,8 @@ import {
 import { CommentThread } from '../components/CommentThread';
 import { AffiliateButton } from '../components/AffiliateButton';
 import { BookmarkButton, CopyShareLinkButton } from '../components/ActionPills';
+import { ArticleToc } from '../components/ArticleToc';
+import { MarginNotesPanel } from '../components/MarginNotesPanel';
 
 export const TopicDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -407,6 +409,8 @@ export const TopicDetailPage: React.FC = () => {
             </div>
           </header>
 
+          <ArticleToc content={topic.body} />
+
           <RichTextRenderer
             content={topic.body}
             dropcap={true}
@@ -414,6 +418,8 @@ export const TopicDetailPage: React.FC = () => {
             fontFamily={fontFamily}
             textAlign={textAlign}
           />
+
+          <MarginNotesPanel targetType="TOPIC" targetId={topic.id} />
 
           <footer className="pt-6 border-t border-parchment-deep dark:border-slateDark-border flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap gap-1.5">

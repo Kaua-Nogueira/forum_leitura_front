@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   MessageSquare,
   Search,
@@ -42,6 +42,7 @@ interface ShareableItem {
 
 export const ChatPage: React.FC = () => {
   const { userId: paramUserId } = useParams<{ userId?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const {
@@ -97,6 +98,19 @@ export const ChatPage: React.FC = () => {
       }
     }
   }, [paramUserId, currentUser.id]);
+
+  // Pre-fill composer when arriving via "Citar no Chat"
+  useEffect(() => {
+    const q = searchParams.get('quote');
+    if (q) {
+      const title = searchParams.get('title');
+      const formatted = `“${q}”${title ? ` — ${title}` : ''}\n\n`;
+      setMessageInput(formatted);
+      searchParams.delete('quote');
+      searchParams.delete('title');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   // Initial & periodic polling (every 5s)
   useEffect(() => {

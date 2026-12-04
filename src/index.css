@@ -118,3 +118,24 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@media print {
+  header,
+  footer,
+  .no-print,
+  button {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  article,
+  section {
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+}
