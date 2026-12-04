@@ -17,6 +17,7 @@ import {
   UserFollowRecord,
   DirectMessage,
   UserNotification,
+  BookmarkRecord,
 } from '../types/schema';
 
 declare global {
@@ -196,6 +197,8 @@ export interface BootstrapResponse {
   user_follows?: UserFollowRecord[];
   direct_messages?: DirectMessage[];
   notifications?: UserNotification[];
+  bookmarks?: BookmarkRecord[];
+  read_series_entry_ids?: number[];
 }
 
 export const apiService = {
@@ -590,6 +593,47 @@ export const apiService = {
     return request<{ deleted: boolean; series_id: number; entry_id: number; log?: ModerationLog }>(
       `/series/${seriesId}/entries/${entryId}`,
       { method: 'DELETE' },
+      role
+    );
+  },
+
+  async toggleSeriesEntryRead(
+    seriesId: number,
+    entryId: number,
+    role: UserRole
+  ): Promise<{ is_read: boolean; series_entry_id: number; read_series_entry_ids: number[] }> {
+    return request<{ is_read: boolean; series_entry_id: number; read_series_entry_ids: number[] }>(
+      `/series/${seriesId}/entries/${entryId}/toggle-read`,
+      { method: 'POST' },
+      role
+    );
+  },
+
+  async toggleBookmark(
+    targetType: 'WORK' | 'TOPIC' | 'SERIES',
+    targetId: number,
+    role: UserRole
+  ): Promise<{ bookmarked: boolean; bookmarks: BookmarkRecord[] }> {
+    return request<{ bookmarked: boolean; bookmarks: BookmarkRecord[] }>(
+      '/bookmarks/toggle',
+      {
+        method: 'POST',
+        body: JSON.stringify({ target_type: targetType, target_id: targetId }),
+      },
+      role
+    );
+  },
+
+  async uploadMediaDataUrl(
+    dataUrl: string,
+    role: UserRole
+  ): Promise<{ url: string }> {
+    return request<{ url: string }>(
+      '/media/upload',
+      {
+        method: 'POST',
+        body: JSON.stringify({ data_url: dataUrl }),
+      },
       role
     );
   },

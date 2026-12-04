@@ -95,6 +95,12 @@ export function getNotifVisual(type: string): {
         badgeClass: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30',
         label: 'Conta / RBAC',
       };
+    case 'MENTION':
+      return {
+        icon: MessageCircle,
+        badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+        label: 'Menção (@)',
+      };
     default:
       return {
         icon: Bell,

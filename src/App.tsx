@@ -1,22 +1,47 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { BookOpen, CheckCircle2, Info, ShieldCheck, AlertCircle } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { GlobalModals } from './components/Modals';
 import { HomePage } from './pages/HomePage';
-import { WorkDetailPage } from './pages/WorkDetailPage';
-import { TopicDetailPage } from './pages/TopicDetailPage';
-import { ModerationPanel } from './pages/ModerationPanel';
-import { WriteEssayPage } from './pages/WriteEssayPage';
-import { AuthPage } from './pages/AuthPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { SeriesListPage } from './pages/SeriesListPage';
-import { SeriesDetailPage } from './pages/SeriesDetailPage';
-import { SystemLogsPage } from './pages/SystemLogsPage';
-import { ChatPage } from './pages/ChatPage';
-import { NotificationsPage } from './pages/NotificationsPage';
-import { TermsPage } from './pages/TermsPage';
+
+const WorkDetailPage = lazy(() =>
+  import('./pages/WorkDetailPage').then((m) => ({ default: m.WorkDetailPage }))
+);
+const TopicDetailPage = lazy(() =>
+  import('./pages/TopicDetailPage').then((m) => ({ default: m.TopicDetailPage }))
+);
+const ModerationPanel = lazy(() =>
+  import('./pages/ModerationPanel').then((m) => ({ default: m.ModerationPanel }))
+);
+const WriteEssayPage = lazy(() =>
+  import('./pages/WriteEssayPage').then((m) => ({ default: m.WriteEssayPage }))
+);
+const AuthPage = lazy(() =>
+  import('./pages/AuthPage').then((m) => ({ default: m.AuthPage }))
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const SeriesListPage = lazy(() =>
+  import('./pages/SeriesListPage').then((m) => ({ default: m.SeriesListPage }))
+);
+const SeriesDetailPage = lazy(() =>
+  import('./pages/SeriesDetailPage').then((m) => ({ default: m.SeriesDetailPage }))
+);
+const SystemLogsPage = lazy(() =>
+  import('./pages/SystemLogsPage').then((m) => ({ default: m.SystemLogsPage }))
+);
+const ChatPage = lazy(() =>
+  import('./pages/ChatPage').then((m) => ({ default: m.ChatPage }))
+);
+const NotificationsPage = lazy(() =>
+  import('./pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage }))
+);
+const TermsPage = lazy(() =>
+  import('./pages/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
 
 const ToastBanner: React.FC = () => {
   const { toast } = useApp();
@@ -135,24 +160,32 @@ export const App: React.FC = () => {
         <div className="min-h-screen flex flex-col overflow-x-hidden w-full">
           <Navbar />
           <div className="flex-1">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/login" element={<AuthPage />} />
-              <Route path="/perfil" element={<ProfilePage />} />
-              <Route path="/perfil/:id" element={<ProfilePage />} />
-              <Route path="/mensagens" element={<ChatPage />} />
-              <Route path="/mensagens/:userId" element={<ChatPage />} />
-              <Route path="/notificacoes" element={<NotificationsPage />} />
-              <Route path="/escrever" element={<WriteEssayPage />} />
-              <Route path="/series" element={<SeriesListPage />} />
-              <Route path="/series/:slug" element={<SeriesDetailPage />} />
-              <Route path="/series/:slug/:entrySlug" element={<SeriesDetailPage />} />
-              <Route path="/obras/:slug" element={<WorkDetailPage />} />
-              <Route path="/topicos/:slug" element={<TopicDetailPage />} />
-              <Route path="/moderacao" element={<ModerationPanel />} />
-              <Route path="/logs" element={<SystemLogsPage />} />
-              <Route path="/termos" element={<TermsPage />} />
-            </Routes>
+            <Suspense
+              fallback={
+                <div className="max-w-7xl mx-auto px-4 py-16 text-center text-xs text-ink-muted dark:text-slateDark-muted">
+                  Carregando página...
+                </div>
+              }
+            >
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/login" element={<AuthPage />} />
+                <Route path="/perfil" element={<ProfilePage />} />
+                <Route path="/perfil/:id" element={<ProfilePage />} />
+                <Route path="/mensagens" element={<ChatPage />} />
+                <Route path="/mensagens/:userId" element={<ChatPage />} />
+                <Route path="/notificacoes" element={<NotificationsPage />} />
+                <Route path="/escrever" element={<WriteEssayPage />} />
+                <Route path="/series" element={<SeriesListPage />} />
+                <Route path="/series/:slug" element={<SeriesDetailPage />} />
+                <Route path="/series/:slug/:entrySlug" element={<SeriesDetailPage />} />
+                <Route path="/obras/:slug" element={<WorkDetailPage />} />
+                <Route path="/topicos/:slug" element={<TopicDetailPage />} />
+                <Route path="/moderacao" element={<ModerationPanel />} />
+                <Route path="/logs" element={<SystemLogsPage />} />
+                <Route path="/termos" element={<TermsPage />} />
+              </Routes>
+            </Suspense>
           </div>
           <Footer />
           <GlobalModals />

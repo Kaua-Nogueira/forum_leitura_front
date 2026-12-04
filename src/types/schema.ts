@@ -85,6 +85,7 @@ export interface Work {
   cover_url: string;
   synopsis: string;
   notable_quotes: WorkQuote[];
+  tags?: string[];
   affiliate_url: string;
   affiliate_cta_label: string;
   affiliate_price_hint?: string;
@@ -214,6 +215,11 @@ export interface UpvoteRecord {
   target_id: number;
 }
 
+export interface BookmarkRecord {
+  target_type: 'WORK' | 'TOPIC' | 'SERIES';
+  target_id: number;
+}
+
 export interface UserFollowRecord {
   follower_id: number;
   following_id: number;
@@ -250,6 +256,7 @@ export interface UserNotification {
     | 'MODERATION_REJECTED'
     | 'MODERATION_DELETED'
     | 'ROLE_UPDATED'
+    | 'MENTION'
     | string;
   title: string;
   body?: string | null;

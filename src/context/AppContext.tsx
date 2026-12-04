@@ -17,6 +17,7 @@ import {
   UserFollowRecord,
   DirectMessage,
   UserNotification,
+  BookmarkRecord,
 } from '../types/schema';
 import {
   DEMO_USERS,
@@ -247,6 +248,13 @@ interface AppContextType {
   markNotificationRead: (id: number) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   deleteNotification: (id: number) => Promise<void>;
+  // Lista de Leitura (Bookmarks) & Progresso nas Séries
+  bookmarks: BookmarkRecord[];
+  isBookmarked: (targetType: 'WORK' | 'TOPIC' | 'SERIES', targetId: number) => boolean;
+  toggleBookmark: (targetType: 'WORK' | 'TOPIC' | 'SERIES', targetId: number) => Promise<void>;
+  readSeriesEntryIds: number[];
+  isSeriesEntryRead: (entryId: number) => boolean;
+  toggleSeriesEntryRead: (seriesId: number, entryId: number) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -406,6 +414,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [];
   });
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
+  const [bookmarks, setBookmarks] = useState<BookmarkRecord[]>([]);
+  const [readSeriesEntryIds, setReadSeriesEntryIds] = useState<number[]>([]);
   const [settings, setSettings] = useState<PlatformSettings>(INITIAL_SETTINGS);
   const [apiConnected, setApiConnected] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -535,6 +545,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (data.notifications && Array.isArray(data.notifications)) {
           setNotifications(data.notifications);
+        }
+        if (data.bookmarks && Array.isArray(data.bookmarks)) {
+          setBookmarks(data.bookmarks);
+        }
+        if (data.read_series_entry_ids && Array.isArray(data.read_series_entry_ids)) {
+          setReadSeriesEntryIds(data.read_series_entry_ids);
         }
         if (data.settings) setSettings(data.settings);
         if (data.users?.length) {
@@ -2324,6 +2340,93 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [apiConnected, currentUser.role]
   );
 
+  const isBookmarked = useCallback(
+    (targetType: 'WORK' | 'TOPIC' | 'SERIES', targetId: number): boolean => {
+      return bookmarks.some(
+        (b) => b.target_type === targetType && Number(b.target_id) === Number(targetId)
+      );
+    },
+    [bookmarks]
+  );
+
+  const toggleBookmark = useCallback(
+    async (targetType: 'WORK' | 'TOPIC' | 'SERIES', targetId: number) => {
+      if (!isAuthenticated) {
+        showToast(
+          'Faça login para salvar',
+          'Entre na sua conta para adicionar itens à sua Lista de Leitura.',
+          'warning'
+        );
+        return;
+      }
+      const already = isBookmarked(targetType, targetId);
+      setBookmarks((prev) =>
+        already
+          ? prev.filter(
+              (b) => !(b.target_type === targetType && Number(b.target_id) === Number(targetId))
+            )
+          : [{ target_type: targetType, target_id: targetId }, ...prev]
+      );
+      if (apiConnected) {
+        try {
+          const res = await apiService.toggleBookmark(targetType, targetId, currentUser.role);
+          if (Array.isArray(res.bookmarks)) {
+            setBookmarks(res.bookmarks);
+          }
+        } catch {
+          // keep optimistic state
+        }
+      }
+      showToast(
+        already ? 'Removido da Lista de Leitura' : 'Salvo na Lista de Leitura',
+        already
+          ? 'O item foi retirado dos seus salvos.'
+          : 'Acesse seus itens salvos a qualquer momento no seu Perfil.',
+        'info'
+      );
+    },
+    [isAuthenticated, isBookmarked, apiConnected, currentUser.role, showToast]
+  );
+
+  const isSeriesEntryRead = useCallback(
+    (entryId: number): boolean => {
+      return readSeriesEntryIds.includes(Number(entryId));
+    },
+    [readSeriesEntryIds]
+  );
+
+  const toggleSeriesEntryRead = useCallback(
+    async (seriesId: number, entryId: number) => {
+      if (!isAuthenticated) {
+        showToast(
+          'Faça login para acompanhar seu progresso',
+          'Entre na sua conta para marcar notas como lidas.',
+          'warning'
+        );
+        return;
+      }
+      const already = readSeriesEntryIds.includes(Number(entryId));
+      setReadSeriesEntryIds((prev) =>
+        already ? prev.filter((id) => Number(id) !== Number(entryId)) : [...prev, Number(entryId)]
+      );
+      if (apiConnected) {
+        try {
+          const res = await apiService.toggleSeriesEntryRead(
+            seriesId,
+            entryId,
+            currentUser.role
+          );
+          if (Array.isArray(res.read_series_entry_ids)) {
+            setReadSeriesEntryIds(res.read_series_entry_ids);
+          }
+        } catch {
+          // keep optimistic state
+        }
+      }
+    },
+    [isAuthenticated, readSeriesEntryIds, apiConnected, currentUser.role, showToast]
+  );
+
   const isFollowingUser = useCallback(
     (targetUserId: number, followerId?: number): boolean => {
       const fId = followerId ?? currentUser.id;
@@ -2669,6 +2772,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         markNotificationRead,
         markAllNotificationsRead,
         deleteNotification,
+        bookmarks,
+        isBookmarked,
+        toggleBookmark,
+        readSeriesEntryIds,
+        isSeriesEntryRead,
+        toggleSeriesEntryRead,
       }}
     >
       {children}

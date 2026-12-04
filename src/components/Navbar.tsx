@@ -18,8 +18,10 @@ import {
   CheckCheck,
   UserPlus,
   ScrollText,
+  Search,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { GlobalSearchModal } from './GlobalSearchModal';
 
 export const Navbar: React.FC = () => {
   const {
@@ -45,7 +47,19 @@ export const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Close mobile drawer and notif dropdown whenever route changes
   useEffect(() => {
@@ -92,7 +106,8 @@ export const Navbar: React.FC = () => {
   const firstName = (currentUser.name || 'Membro').trim().split(/\s+/)[0];
 
   return (
-    <header className="w-full border-b border-parchment-deep dark:border-slateDark-border bg-parchment/95 dark:bg-slateDark-bg/95 backdrop-blur-md sticky top-0 z-40 transition-colors">
+    <>
+      <header className="w-full border-b border-parchment-deep dark:border-slateDark-border bg-parchment/95 dark:bg-slateDark-bg/95 backdrop-blur-md sticky top-0 z-40 transition-colors">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5">
         <div className="flex items-center justify-between gap-2">
           {/* Brand Identity */}
@@ -195,6 +210,21 @@ export const Navbar: React.FC = () => {
                 </>
               )}
             </nav>
+
+            {/* Global Search Button (Ctrl+K) */}
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="Pesquisar no site"
+              title="Pesquisar obras, séries, debates e membros (Ctrl+K)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card text-ink-secondary dark:text-slateDark-text hover:border-burgundy/40 text-xs font-medium transition-colors shrink-0"
+            >
+              <Search className="w-3.5 h-3.5 text-burgundy dark:text-gold" />
+              <span className="hidden xl:inline">Buscar</span>
+              <kbd className="hidden xl:inline px-1.5 py-0.2 rounded bg-parchment dark:bg-slateDark-elevated border border-parchment-deep dark:border-slateDark-border text-[10px] font-mono text-ink-muted">
+                Ctrl K
+              </kbd>
+            </button>
 
             {/* Primary Button: Write about a Book */}
             <Link
@@ -380,8 +410,16 @@ export const Navbar: React.FC = () => {
             </button>
           </div>
 
-          {/* Mobile/Tablet Right Controls: Bell + Theme + Hamburger Button */}
+          {/* Mobile/Tablet Right Controls: Search + Bell + Theme + Hamburger Button */}
           <div className="flex lg:hidden items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="Pesquisar"
+              className="p-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card text-ink-secondary dark:text-gold hover:border-burgundy/40 transition-colors"
+            >
+              <Search className="w-4 h-4" />
+            </button>
             {isAuthenticated && (
               <Link
                 to="/notificacoes"
@@ -619,5 +657,10 @@ export const Navbar: React.FC = () => {
         </div>
       )}
     </header>
+    <GlobalSearchModal
+      isOpen={isSearchOpen}
+      onClose={() => setIsSearchOpen(false)}
+    />
+  </>
   );
 };

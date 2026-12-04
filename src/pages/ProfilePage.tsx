@@ -24,6 +24,7 @@ import {
   UserCheck,
   Users,
   Crop,
+  Bookmark,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Comment, Work, Topic, ReadingSeries } from '../types/schema';
@@ -87,9 +88,11 @@ export const ProfilePage: React.FC = () => {
     getFollowersOf,
     getFollowingOf,
     toggleFollowUser,
+    bookmarks,
+    toggleBookmark,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'SERIES' | 'WORKS' | 'TOPICS' | 'COMMENTS'>('SERIES');
+  const [activeTab, setActiveTab] = useState<'SERIES' | 'WORKS' | 'TOPICS' | 'COMMENTS' | 'SAVED'>('SERIES');
   const [socialDrawer, setSocialDrawer] = useState<'FOLLOWERS' | 'FOLLOWING' | null>(null);
   const [isEditing, setIsEditing] = useState(false);
 
@@ -1061,6 +1064,21 @@ export const ProfilePage: React.FC = () => {
           <MessageSquare className="w-4 h-4" />
           <span>Comentários ({userComments.length})</span>
         </button>
+
+        {isOwnProfile && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('SAVED')}
+            className={`inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold border transition-all whitespace-nowrap shrink-0 ${
+              activeTab === 'SAVED'
+                ? 'bg-burgundy text-parchment border-burgundy dark:bg-gold dark:text-slateDark-bg dark:border-gold shadow-sm'
+                : 'bg-parchment-warm dark:bg-slateDark-card text-ink dark:text-slateDark-text border-parchment-deep dark:border-slateDark-border'
+            }`}
+          >
+            <Bookmark className="w-4 h-4" />
+            <span>Lista de Leitura ({bookmarks.length})</span>
+          </button>
+        )}
       </div>
 
       {/* CONTEÚDO DA ABA SÉRIES & CADERNOS */}
@@ -1571,6 +1589,124 @@ export const ProfilePage: React.FC = () => {
                 </div>
               );
             })
+          )}
+        </div>
+      )}
+
+      {isOwnProfile && activeTab === 'SAVED' && (
+        <div className="space-y-4">
+          {bookmarks.length === 0 ? (
+            <div className="p-8 sm:p-10 rounded-xl border border-dashed border-parchment-deep dark:border-slateDark-border bg-parchment-warm/50 dark:bg-slateDark-card text-center space-y-3">
+              <Bookmark className="w-8 h-8 text-burgundy dark:text-gold mx-auto" />
+              <p className="font-serif text-lg sm:text-xl font-bold text-ink dark:text-slateDark-text">
+                Sua Lista de Leitura está vazia
+              </p>
+              <p className="text-xs sm:text-sm text-ink-secondary dark:text-slateDark-muted max-w-md mx-auto">
+                Clique no ícone de marcador em qualquer resenha, artigo, série ou debate para salvar aqui e ler depois com calma.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {bookmarks.map((bm) => {
+                if (bm.target_type === 'WORK') {
+                  const w = works.find((item) => Number(item.id) === Number(bm.target_id));
+                  if (!w) return null;
+                  return (
+                    <div
+                      key={`bm-work-${w.id}`}
+                      className="p-4 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-burgundy dark:text-gold">
+                          Publicação · {w.category?.name || 'Acervo'}
+                        </span>
+                        <Link
+                          to={`/obras/${w.slug}`}
+                          className="block font-serif font-bold text-base text-ink dark:text-slateDark-text hover:text-burgundy dark:hover:text-gold truncate"
+                        >
+                          {w.title}
+                        </Link>
+                        <p className="text-xs text-ink-muted truncate">{w.creator}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleBookmark('WORK', w.id)}
+                        className="p-1.5 rounded-md text-burgundy dark:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated shrink-0"
+                        title="Remover da Lista de Leitura"
+                      >
+                        <Bookmark className="w-4 h-4 fill-current" />
+                      </button>
+                    </div>
+                  );
+                }
+
+                if (bm.target_type === 'SERIES') {
+                  const s = series.find((item) => Number(item.id) === Number(bm.target_id));
+                  if (!s) return null;
+                  return (
+                    <div
+                      key={`bm-series-${s.id}`}
+                      className="p-4 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-burgundy dark:text-gold">
+                          Série &amp; Caderno · {s.cadence_label}
+                        </span>
+                        <Link
+                          to={`/series/${s.slug}`}
+                          className="block font-serif font-bold text-base text-ink dark:text-slateDark-text hover:text-burgundy dark:hover:text-gold truncate"
+                        >
+                          {s.title}
+                        </Link>
+                        <p className="text-xs text-ink-muted truncate">
+                          {(s.entries || []).length} notas
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleBookmark('SERIES', s.id)}
+                        className="p-1.5 rounded-md text-burgundy dark:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated shrink-0"
+                        title="Remover da Lista de Leitura"
+                      >
+                        <Bookmark className="w-4 h-4 fill-current" />
+                      </button>
+                    </div>
+                  );
+                }
+
+                const t = topics.find((item) => Number(item.id) === Number(bm.target_id));
+                if (!t) return null;
+                return (
+                  <div
+                    key={`bm-topic-${t.id}`}
+                    className="p-4 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card flex items-start justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-burgundy dark:text-gold">
+                        Debate &amp; Ensaio
+                      </span>
+                      <Link
+                        to={`/topicos/${t.slug}`}
+                        className="block font-serif font-bold text-base text-ink dark:text-slateDark-text hover:text-burgundy dark:hover:text-gold truncate"
+                      >
+                        {t.title}
+                      </Link>
+                      <p className="text-xs text-ink-muted truncate">
+                        por {t.author?.name || 'Membro'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleBookmark('TOPIC', t.id)}
+                      className="p-1.5 rounded-md text-burgundy dark:text-gold hover:bg-parchment-warm dark:hover:bg-slateDark-elevated shrink-0"
+                      title="Remover da Lista de Leitura"
+                    >
+                      <Bookmark className="w-4 h-4 fill-current" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       )}

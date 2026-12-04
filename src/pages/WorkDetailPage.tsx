@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AffiliateButton } from '../components/AffiliateButton';
+import { BookmarkButton, CopyShareLinkButton } from '../components/ActionPills';
 import {
   RichTextRenderer,
   getReadingMetrics,
@@ -566,6 +567,19 @@ export const WorkDetailPage: React.FC = () => {
             textAlign={textAlign}
           />
 
+          {work.tags && work.tags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-2">
+              {work.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="px-2.5 py-0.5 rounded-full bg-parchment-warm dark:bg-slateDark-elevated border border-parchment-deep dark:border-slateDark-border text-[11px] font-semibold text-burgundy dark:text-gold"
+                >
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+
           {/* End of Essay Footer & Affiliate Callout */}
           <div className="pt-8 border-t border-parchment-deep dark:border-slateDark-border space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted dark:text-slateDark-muted">
@@ -582,7 +596,9 @@ export const WorkDetailPage: React.FC = () => {
                 </span>
               </Link>
 
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+                <BookmarkButton targetType="WORK" targetId={work.id} />
+                <CopyShareLinkButton path={`/obras/${work.slug}`} />
                 {(permissions.can_moderate_queue ||
                   (isAuthenticated &&
                     currentUser.id ===

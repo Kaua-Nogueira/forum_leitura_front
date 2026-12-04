@@ -12,13 +12,16 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { SeriesCoverPicker } from '../components/SeriesCoverPicker';
 
 export const SeriesListPage: React.FC = () => {
   const {
     series,
     categories,
     works,
+    isAuthenticated,
     permissions,
+    isSeriesEntryRead,
     createSeries,
     showToast,
   } = useApp();
@@ -275,15 +278,10 @@ export const SeriesListPage: React.FC = () => {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted mb-1">
-                URL da Capa (Opcional)
-              </label>
-              <input
-                type="text"
+              <SeriesCoverPicker
                 value={coverUrl}
-                onChange={(e) => setCoverUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full px-3.5 py-2.5 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text"
+                onChange={setCoverUrl}
+                label="Capa da Série (Envie uma imagem ou cole um link)"
               />
             </div>
 
@@ -393,6 +391,24 @@ export const SeriesListPage: React.FC = () => {
                   </div>
 
                   <div className="space-y-3 pt-3 border-t border-parchment-deep/70 dark:border-slateDark-border">
+                    {isAuthenticated && entries.length > 0 && (() => {
+                      const readCount = entries.filter((e) => isSeriesEntryRead(e.id)).length;
+                      const pct = Math.round((readCount / entries.length) * 100);
+                      return (
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px] font-semibold text-ink-secondary dark:text-slateDark-muted">
+                            <span>Progresso: {readCount}/{entries.length}</span>
+                            <span className="font-mono text-burgundy dark:text-gold">{pct}%</span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-parchment-deep dark:bg-slateDark-elevated overflow-hidden">
+                            <div
+                              className="h-full bg-burgundy dark:bg-gold transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {latestEntry && (
                       <Link
                         to={`/series/${item.slug}/${latestEntry.slug}`}

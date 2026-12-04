@@ -31,6 +31,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { AffiliateButton } from '../components/AffiliateButton';
 import { getReadingMetrics } from '../components/RichTextRenderer';
+import { BookmarkButton } from '../components/ActionPills';
 import { MediaType } from '../types/schema';
 
 export const HomePage: React.FC = () => {
@@ -949,6 +950,7 @@ export const HomePage: React.FC = () => {
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
+                        <BookmarkButton targetType="WORK" targetId={work.id} compact />
                         <button
                           type="button"
                           onClick={() =>

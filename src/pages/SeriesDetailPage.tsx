@@ -28,6 +28,8 @@ import { useApp } from '../context/AppContext';
 import { RichTextRenderer, getReadingMetrics } from '../components/RichTextRenderer';
 import { CommentThread } from '../components/CommentThread';
 import { AffiliateButton } from '../components/AffiliateButton';
+import { SeriesCoverPicker } from '../components/SeriesCoverPicker';
+import { BookmarkButton, CopyShareLinkButton } from '../components/ActionPills';
 
 export const SeriesDetailPage: React.FC = () => {
   const { slug, entrySlug } = useParams<{ slug: string; entrySlug?: string }>();
@@ -52,6 +54,8 @@ export const SeriesDetailPage: React.FC = () => {
     deleteSeries,
     upvoteItem,
     hasUserUpvoted,
+    isSeriesEntryRead,
+    toggleSeriesEntryRead,
     showToast,
     requestConfirm,
   } = useApp();
@@ -461,22 +465,43 @@ export const SeriesDetailPage: React.FC = () => {
               />
             )}
 
-            {/* Footer actions: Upvote, Edit, Delete */}
+            {/* Footer actions: Upvote, Mark Read, Share, Edit, Delete */}
             <footer className="pt-6 border-t border-parchment-deep dark:border-slateDark-border flex flex-wrap items-center justify-between gap-3 text-xs">
-              <button
-                type="button"
-                onClick={() => upvoteItem('SERIES_ENTRY', activeEntry.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md font-semibold transition-colors ${
-                  alreadyLiked
-                    ? 'bg-burgundy/15 text-burgundy dark:bg-gold/20 dark:text-gold border border-burgundy/30 dark:border-gold/40'
-                    : 'bg-parchment-warm dark:bg-slateDark-elevated border border-parchment-deep dark:border-slateDark-border text-ink dark:text-slateDark-text hover:border-burgundy'
-                }`}
-              >
-                <ThumbsUp className={`w-3.5 h-3.5 ${alreadyLiked ? 'fill-current' : ''}`} />
-                <span>
-                  {alreadyLiked ? 'Curtido' : 'Curtir esta nota'} ({activeEntry.upvotes_count})
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => upvoteItem('SERIES_ENTRY', activeEntry.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md font-semibold transition-colors ${
+                    alreadyLiked
+                      ? 'bg-burgundy/15 text-burgundy dark:bg-gold/20 dark:text-gold border border-burgundy/30 dark:border-gold/40'
+                      : 'bg-parchment-warm dark:bg-slateDark-elevated border border-parchment-deep dark:border-slateDark-border text-ink dark:text-slateDark-text hover:border-burgundy'
+                  }`}
+                >
+                  <ThumbsUp className={`w-3.5 h-3.5 ${alreadyLiked ? 'fill-current' : ''}`} />
+                  <span>
+                    {alreadyLiked ? 'Curtido' : 'Curtir'} ({activeEntry.upvotes_count})
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => toggleSeriesEntryRead(currentSeries.id, activeEntry.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md font-semibold border transition-colors ${
+                    isSeriesEntryRead(activeEntry.id)
+                      ? 'bg-forest/15 text-forest dark:text-emerald-300 border-forest/30'
+                      : 'bg-parchment-warm dark:bg-slateDark-elevated border-parchment-deep dark:border-slateDark-border text-ink dark:text-slateDark-text hover:border-forest/50'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>
+                    {isSeriesEntryRead(activeEntry.id) ? 'Lida' : 'Marcar como lida'}
+                  </span>
+                </button>
+
+                <CopyShareLinkButton
+                  path={`/series/${currentSeries.slug}/${activeEntry.slug}`}
+                />
+              </div>
 
               {canEditOrDeleteEntry && !isEditingEntry && (
                 <div className="flex items-center gap-2">
@@ -671,18 +696,22 @@ export const SeriesDetailPage: React.FC = () => {
                 Colunista: {currentSeries.author?.name || 'Autor'}
               </Link>
 
-              {canPublishInSeries && (
-                <button
-                  type="button"
-                  onClick={() => setShowNewEntryForm((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:text-slateDark-bg text-parchment text-xs sm:text-sm font-semibold shadow-sm"
-                >
-                  {showNewEntryForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                  <span>
-                    {showNewEntryForm ? 'Fechar Editor' : 'Publicar Nova Nota / Capítulo'}
-                  </span>
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <BookmarkButton targetType="SERIES" targetId={currentSeries.id} />
+                <CopyShareLinkButton path={`/series/${currentSeries.slug}`} />
+                {canPublishInSeries && (
+                  <button
+                    type="button"
+                    onClick={() => setShowNewEntryForm((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-burgundy hover:bg-burgundy-hover dark:bg-gold dark:text-slateDark-bg text-parchment text-xs sm:text-sm font-semibold shadow-sm"
+                  >
+                    {showNewEntryForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                    <span>
+                      {showNewEntryForm ? 'Fechar Editor' : 'Publicar Nova Nota / Capítulo'}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {linkedWork && (
@@ -813,18 +842,11 @@ export const SeriesDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
-              URL da Imagem de Capa
-            </label>
-            <input
-              type="url"
-              value={seriesEditCoverUrl}
-              onChange={(e) => setSeriesEditCoverUrl(e.target.value)}
-              placeholder="https://..."
-              className="w-full px-3 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-sm text-ink dark:text-slateDark-text"
-            />
-          </div>
+          <SeriesCoverPicker
+            value={seriesEditCoverUrl}
+            onChange={setSeriesEditCoverUrl}
+            label="Imagem de Capa da Série (Envie do dispositivo ou cole um link)"
+          />
 
           <div className="space-y-1">
             <label className="text-xs font-bold uppercase tracking-wider text-ink-secondary dark:text-slateDark-muted">
@@ -973,6 +995,28 @@ export const SeriesDetailPage: React.FC = () => {
 
       {/* Book-style Index of Entries */}
       <section className="space-y-4">
+        {entries.length > 0 && isAuthenticated && (() => {
+          const readCount = entries.filter((e) => isSeriesEntryRead(e.id)).length;
+          const pct = Math.round((readCount / entries.length) * 100);
+          return (
+            <div className="p-3.5 sm:p-4 rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment-warm/70 dark:bg-slateDark-card space-y-2">
+              <div className="flex items-center justify-between text-xs font-semibold">
+                <span className="text-ink dark:text-slateDark-text">
+                  Seu progresso nesta série: <strong>{readCount}</strong> de{' '}
+                  <strong>{entries.length}</strong> notas lidas
+                </span>
+                <span className="font-mono text-burgundy dark:text-gold">{pct}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-parchment-deep dark:bg-slateDark-elevated overflow-hidden">
+                <div
+                  className="h-full bg-burgundy dark:bg-gold transition-all duration-300"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })()}
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-slateDark-text">
             Índice de Notas &amp; Capítulos ({entries.length})
@@ -1011,6 +1055,7 @@ export const SeriesDetailPage: React.FC = () => {
           <div className="divide-y divide-parchment-deep dark:divide-slateDark-border rounded-xl border border-parchment-deep dark:border-slateDark-border bg-parchment dark:bg-slateDark-card shadow-editorial overflow-hidden">
             {filteredEntries.map((entry) => {
               const metrics = getReadingMetrics(entry.body);
+              const entryRead = isSeriesEntryRead(entry.id);
               return (
                 <Link
                   key={entry.id}
@@ -1018,8 +1063,14 @@ export const SeriesDetailPage: React.FC = () => {
                   className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-parchment-warm/70 dark:hover:bg-slateDark-elevated/70 transition-colors group"
                 >
                   <div className="flex items-start gap-3.5 min-w-0">
-                    <span className="w-9 h-9 rounded-lg bg-burgundy/10 dark:bg-gold/15 text-burgundy dark:text-gold font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                      #{String(entry.entry_number).padStart(2, '0')}
+                    <span
+                      className={`w-9 h-9 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 ${
+                        entryRead
+                          ? 'bg-forest/15 text-forest dark:text-emerald-300 border border-forest/30'
+                          : 'bg-burgundy/10 dark:bg-gold/15 text-burgundy dark:text-gold'
+                      }`}
+                    >
+                      {entryRead ? <Check className="w-4 h-4" /> : `#${String(entry.entry_number).padStart(2, '0')}`}
                     </span>
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">

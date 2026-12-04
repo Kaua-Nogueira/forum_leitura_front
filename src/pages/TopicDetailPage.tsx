@@ -26,6 +26,7 @@ import {
 } from '../components/RichTextRenderer';
 import { CommentThread } from '../components/CommentThread';
 import { AffiliateButton } from '../components/AffiliateButton';
+import { BookmarkButton, CopyShareLinkButton } from '../components/ActionPills';
 
 export const TopicDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -426,7 +427,7 @@ export const TopicDetailPage: React.FC = () => {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
               {(() => {
                 const alreadyLiked = hasUserUpvoted('TOPIC', topic.id);
                 return (
@@ -449,6 +450,8 @@ export const TopicDetailPage: React.FC = () => {
                 );
               })()}
 
+              <BookmarkButton targetType="TOPIC" targetId={topic.id} />
+              <CopyShareLinkButton path={`/topicos/${topic.slug}`} />
               {(permissions.can_moderate_queue ||
                 (isAuthenticated &&
                   currentUser.id ===

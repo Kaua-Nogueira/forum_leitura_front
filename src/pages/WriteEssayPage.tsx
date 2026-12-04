@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { RichTextRenderer, getReadingMetrics } from '../components/RichTextRenderer';
+import { SeriesCoverPicker } from '../components/SeriesCoverPicker';
 import { MediaType, WorkQuote } from '../types/schema';
 
 type PostMode = 'CONCEPT_ESSAY' | 'NEW_BOOK_ESSAY' | 'EXISTING_BOOK_ESSAY';
@@ -335,6 +336,10 @@ Encerre sua resenha apontando o fruto espiritual, intelectual ou pedagógico que
       if (editingWork) {
         const validQuotes = quotes.filter((q) => q.quote_text.trim().length > 0);
         const isConceptMode = postMode === 'CONCEPT_ESSAY';
+        const parsedTags = tagsInput
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean);
         await updateWork(editingWork.id, {
           title: essayTitle.trim(),
           subtitle:
@@ -355,6 +360,7 @@ Encerre sua resenha apontando o fruto espiritual, intelectual ou pedagógico que
             'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=900&q=85',
           synopsis: essayBody.trim(),
           notable_quotes: validQuotes.length ? validQuotes : editingWork.notable_quotes,
+          tags: parsedTags,
           publisher_or_studio: isConceptMode
             ? conceptTheme.trim() || 'Ensaio & Conceito'
             : publisher.trim() || 'Edição Recomendada',
@@ -386,6 +392,10 @@ Encerre sua resenha apontando o fruto espiritual, intelectual ou pedagógico que
         navigate('/perfil');
       } else if (postMode === 'CONCEPT_ESSAY' && conceptPlacement === 'MAIN_FEED') {
         const validQuotes = quotes.filter((q) => q.quote_text.trim().length > 0);
+        const parsedTags = tagsInput
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean);
         const createdWork = await createWork({
           title: essayTitle.trim(),
           subtitle:
@@ -402,6 +412,7 @@ Encerre sua resenha apontando o fruto espiritual, intelectual ou pedagógico que
             'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=900&q=85',
           synopsis: essayBody.trim(),
           notable_quotes: validQuotes,
+          tags: parsedTags,
           affiliate_url: '',
           affiliate_cta_label: affiliateCta,
           affiliate_price_hint: affiliatePriceHint,
@@ -420,6 +431,10 @@ Encerre sua resenha apontando o fruto espiritual, intelectual ou pedagógico que
         }
       } else if (postMode === 'NEW_BOOK_ESSAY') {
         const validQuotes = quotes.filter((q) => q.quote_text.trim().length > 0);
+        const parsedTags = tagsInput
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean);
         const createdWork = await createWork({
           title: essayTitle.trim(),
           subtitle:
@@ -433,6 +448,7 @@ Encerre sua resenha apontando o fruto espiritual, intelectual ou pedagógico que
             coverUrl.trim() ||
             'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=900&q=85',
           synopsis: essayBody.trim(),
+          tags: parsedTags,
           notable_quotes: validQuotes.length
             ? validQuotes
             : [
@@ -534,8 +550,29 @@ Encerre sua resenha apontando o fruto espiritual, intelectual ou pedagógico que
           </p>
         </div>
 
-        {/* Layout Mode Selector (Escrita Focada / Split / Preview) */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        {/* Layout Mode Selector (Escrita Focada / Split / Preview) + Limpar Rascunho */}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {!isEditingExisting && (essayTitle || essaySubtitle || essayBody || bookAuthor) && (
+            <button
+              type="button"
+              onClick={() => {
+                setEssayTitle('');
+                setEssaySubtitle('');
+                setEssayBody('');
+                setBookAuthor('');
+                localStorage.removeItem('veritas_draft_title');
+                localStorage.removeItem('veritas_draft_subtitle');
+                localStorage.removeItem('veritas_draft_body');
+                localStorage.removeItem('veritas_draft_author');
+                showToast('Rascunho limpo', 'Os campos do rascunho automático foram apagados.', 'info');
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-parchment-deep dark:border-slateDark-border text-xs font-semibold text-ink-muted hover:text-red-600 transition-colors"
+              title="Apagar rascunho salvo automaticamente"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Limpar rascunho</span>
+            </button>
+          )}
           <div className="inline-flex rounded-lg border border-parchment-deep dark:border-slateDark-border bg-parchment-warm dark:bg-slateDark-card p-1 text-xs">
             <button
               type="button"
@@ -698,17 +735,24 @@ Encerre sua resenha apontando o fruto espiritual, intelectual ou pedagógico que
                 </div>
 
                 {conceptPlacement === 'MAIN_FEED' ? (
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-ink dark:text-slateDark-text mb-1.5">
-                      Imagem / Ilustração do Artigo (Opcional)
-                    </label>
-                    <input
-                      type="text"
+                  <div className="space-y-3">
+                    <SeriesCoverPicker
                       value={coverUrl}
-                      onChange={(e) => setCoverUrl(e.target.value)}
-                      placeholder="https://..."
-                      className="w-full px-3.5 py-2.5 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-ink dark:text-slateDark-text text-sm"
+                      onChange={setCoverUrl}
+                      label="Imagem / Ilustração do Artigo (Envie ou cole um link)"
                     />
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-ink dark:text-slateDark-text mb-1.5">
+                        Tags / Assuntos (separados por vírgula)
+                      </label>
+                      <input
+                        type="text"
+                        value={tagsInput}
+                        onChange={(e) => setTagsInput(e.target.value)}
+                        placeholder="Ex: Teologia, Agostinho, Clássicos"
+                        className="w-full px-3.5 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-ink dark:text-slateDark-text text-sm"
+                      />
+                    </div>
                   </div>
                 ) : (
                   <div>
@@ -848,17 +892,24 @@ Encerre sua resenha apontando o fruto espiritual, intelectual ou pedagógico que
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-ink dark:text-slateDark-text mb-1.5">
-                    URL da Capa do Livro (Imagem)
-                  </label>
-                  <input
-                    type="text"
+                <div className="space-y-3">
+                  <SeriesCoverPicker
                     value={coverUrl}
-                    onChange={(e) => setCoverUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full px-3.5 py-2.5 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-ink dark:text-slateDark-text text-sm"
+                    onChange={setCoverUrl}
+                    label="Capa do Livro / Obra (Envie uma imagem ou cole um link)"
                   />
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-ink dark:text-slateDark-text mb-1.5">
+                      Tags / Assuntos (separados por vírgula)
+                    </label>
+                    <input
+                      type="text"
+                      value={tagsInput}
+                      onChange={(e) => setTagsInput(e.target.value)}
+                      placeholder="Ex: Teologia, Agostinho, Clássicos"
+                      className="w-full px-3.5 py-2 rounded-md border border-parchment-deep dark:border-slateDark-border bg-white dark:bg-slateDark-bg text-ink dark:text-slateDark-text text-sm"
+                    />
+                  </div>
                 </div>
 
                 {permissions.can_moderate_queue && (
